@@ -43,7 +43,7 @@ The app contains nothing of Apple's. What it makes does, so keep your drives and
 
 ## Security
 
-Once it is set up, macOS checks the signatures of programs: one that somebody changed does not run, and Gatekeeper is on. But most of System Integrity Protection is off, although `csrutil` calls it enabled; only the protected system folders are closed, once the setup is done. A Raspberry Pi has no Secure Enclave, and nothing checks what it starts from: whoever has the drive in hand can change the kernel and the drivers on it. Recovery doesn't ask for a password: anyone at the Raspberry Pi can read and change what is on the drive in its Terminal. You can turn on FileVault, but nobody can promise that it protects your data as on a Mac. This is a project for fun: don't use it for a server, or for anything that must stay private or that you can't afford to lose.
+Once it is set up, macOS checks the signatures of programs: one that somebody changed does not run, and Gatekeeper is on. But most of System Integrity Protection is off, although `csrutil` calls it enabled; only the protected system folders are closed, once the setup is done. A Raspberry Pi has no Secure Enclave, and nothing checks what it starts from: whoever has the drive in hand can change the kernel and the drivers on it. Without FileVault, Recovery asks for no password: anyone at the Raspberry Pi can read and change what is on the drive in its Terminal. With FileVault it asks for a user's password, and your files stay locked until somebody unlocks them. But nobody can promise that this protects them as on a Mac. This is a project for fun: don't use it for a server, or for anything that must stay private or that you can't afford to lose.
 
 ## Feedback
 

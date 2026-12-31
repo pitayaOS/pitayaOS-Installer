@@ -184,7 +184,7 @@
     },
     {
       "id": "chipC1",
-      "what": "On boards with the C1 chip: fast movement can tear, the screen keeps the resolution that it had at the start, there is no sound over HDMI, and SD cards can only be read. Boards with the D0 chip have none of these limits. Which chip a board has, its device tree in Raspberry Pi OS says; how, is on the page BroadcomBCM2712GPIO at github.com/pitayaOS/BroadcomBCM2712.",
+      "what": "On boards with the C1 chip: fast movement can tear, the screen keeps the resolution that it had at the start, there is no sound over HDMI, and SD cards can only be read. Boards with the D0 chip have none of these limits. Raspberry Pi OS shows which chip a board has, in the device tree: the page BroadcomBCM2712GPIO at github.com/pitayaOS/BroadcomBCM2712 says which entry to look at.",
       "blocks": false
     },
     {
@@ -194,7 +194,7 @@
     },
     {
       "id": "recoveryPassword",
-      "what": "Recovery doesn’t ask for a password. Anyone who can start it at the Raspberry Pi can use its Terminal as root, and read and change what is on the drive. You can turn on FileVault, but a Raspberry Pi has no Secure Enclave, so don’t count on it against somebody who has the Raspberry Pi in hand.",
+      "what": "Without FileVault, Recovery asks for no password: anyone who can start it at the Raspberry Pi can use its Terminal as root, and read and change what is on the drive. With FileVault it asks for a user’s password, and the volume with your files stays locked until somebody unlocks it. But a Raspberry Pi has no Secure Enclave, so don’t count on FileVault against somebody who has the Raspberry Pi in hand.",
       "blocks": false
     },
     {
