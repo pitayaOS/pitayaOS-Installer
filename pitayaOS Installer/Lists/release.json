@@ -5,6 +5,11 @@
   "status": "draft",
   "macOS": [
     {
+      "version": "27.3.1",
+      "build": "26C91",
+      "file": "macOS/26C91.json"
+    },
+    {
       "version": "26.7.5",
       "build": "25G450",
       "file": "macOS/25G450.json"
@@ -19,6 +24,7 @@
       "file": "boards/raspberrypi/pi5.json",
       "picture": "raspberrypi/pi5/pi5.png",
       "macOS": {
+        "26C91": "experimental",
         "25G450": "experimental"
       }
     },

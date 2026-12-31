@@ -92,7 +92,7 @@ struct BuildClockTests {
         #expect(BuildTimes(file).entries.isEmpty)
         // Every stage that the app itself has is known
         for name in InstallerBuild.stages + [true, false].flatMap({ [BuildTimes.writing(inBoard: $0), BuildTimes.verifying(inBoard: $0)] }) { #expect(BuildTimes.ours[name] != nil, "\(name)") }
-        for project in try Distribution.load(from: Distribution.bundled).macOS[0].projects where project.steps != nil || project.maker != nil { #expect(BuildTimes.ours[project.name] != nil, "\(project.name)") }
+        for project in try Distribution.load(from: Distribution.bundled).macOS.flatMap(\.projects) where project.steps != nil || project.maker != nil { #expect(BuildTimes.ours[project.name] != nil, "\(project.name)") }
     }
 
     @Test func theAppHearsOfIt() {

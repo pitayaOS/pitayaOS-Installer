@@ -9,16 +9,16 @@ nonisolated struct MacOSRelease: Identifiable, Hashable, Sendable {
 
     var id: String { build }
 
-    /// The releases that pitayaOS supports, newest first. Nil if Apple's server doesn't answer.
-    @concurrent static func available() async -> [MacOSRelease]? {
-        Tool.run("/usr/sbin/softwareupdate", ["--list-full-installers"]).map { parse(String(decoding: $0, as: UTF8.self)) }
+    /// The releases with these major versions, newest first. Nil if Apple's server doesn't answer.
+    @concurrent static func available(_ majors: Set<String>) async -> [MacOSRelease]? {
+        Tool.run("/usr/sbin/softwareupdate", ["--list-full-installers"]).map { parse(String(decoding: $0, as: UTF8.self), majors) }
     }
 
-    static func parse(_ list: String) -> [MacOSRelease] {
+    static func parse(_ list: String, _ majors: Set<String>) -> [MacOSRelease] {
         list.matches(of: /Title: (.+?), Version: ([0-9.]+), Size: ([0-9]+)KiB, Build: ([0-9A-Za-z]+)/).map {
             MacOSRelease(name: String($0.1), version: String($0.2), build: String($0.4), bytes: (Int64($0.3) ?? 0) * 1024)
         }
-        .filter { $0.version.split(separator: ".").first.map(String.init) == SupportedMacOS.major }
+        .filter { majors.contains($0.version.majorVersion) }
         .sorted { $0.version.compare($1.version, options: .numeric) == .orderedDescending }
     }
 }

@@ -71,6 +71,7 @@ struct InstallerView: View {
         case .welcome: WelcomePage(model: model)
         case .components: ComponentsPage(model: model)
         case .board: BoardPage(model: model)
+        case .macOS: MacOSPage(model: model)
         case .options: OptionsPage(model: model)
         case .destination: DestinationPage(model: model)
         case .imageSettings: ImageSettingsPage(model: model)

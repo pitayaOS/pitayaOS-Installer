@@ -1,8 +1,8 @@
 import Foundation
 
-/// The macOS that pitayaOS can be built for: every release with this major version.
-nonisolated enum SupportedMacOS {
-    static let major = "26"
+nonisolated extension String {
+    /// 26 of 26.7.5. Which versions of macOS pitayaOS can be built for, the lists say.
+    var majorVersion: String { split(separator: ".").first.map(String.init) ?? self }
 }
 
 /// Something that the build needs and that the app cannot bring along.
@@ -45,7 +45,7 @@ nonisolated enum ComponentKind: String, CaseIterable, Identifiable, Codable, Sen
         case .xcode: "The Command Line Tools alone aren’t enough"
         case .metalToolchain: "For the graphics driver’s shaders"
         case .kernelDebugKit: "For the same build as macOS"
-        case .macOS: "The “Install macOS” app of macOS \(SupportedMacOS.major)"
+        case .macOS: "Apple’s “Install macOS” app"
         case .homebrewTools: "For building the graphics driver"
         case .rust: "rustup, for the boot loader"
         case .radioFirmware: "From /lib/firmware/brcm of Raspberry Pi OS"
@@ -95,10 +95,10 @@ nonisolated struct Component: Identifiable, Hashable, Codable, Sendable {
         return build.map { "\(name) \(version) (\($0))" } ?? "\(name) \(version)"
     }
 
-    /// False for a macOS or a Kernel Debug Kit with another major version.
-    var isSupported: Bool {
+    /// False for a macOS or a Kernel Debug Kit with another major version than these.
+    func isOne(of majors: Set<String>) -> Bool {
         guard kind == .macOS || kind == .kernelDebugKit else { return true }
-        return macOSVersion?.split(separator: ".").first.map(String.init) == SupportedMacOS.major
+        return macOSVersion.map { majors.contains($0.majorVersion) } ?? false
     }
 
     /// Whether this Kernel Debug Kit can belong to that macOS. Its drivers have to be of the same build. If a build is unknown,

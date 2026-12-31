@@ -85,7 +85,7 @@ nonisolated struct BuildTimes: Sendable {
 
     /// Measured on a Mac with M4 Max, each from its beginning, with its downloads.
     static let ours: [String: Double] = [
-        "xnu": 65, "BroadcomBCM2712": 14, "RP1": 5, "BroadcomV3D71": 313, "InfineonCYW43455": 7, "PitayaMemoryDisk": 3, "PitayaSecrets": 1, "PitayaNOR": 1, "PitayaSMC": 3, "PitayaSetup": 3, "planckBoot": 0.1,
+        "xnu": 65, "BroadcomBCM2712": 14, "RP1": 5, "BroadcomV3D71": 313, "InfineonCYW43455": 7, "PitayaMemoryDisk": 3, "PitayaSecrets": 1, "PitayaNOR": 1, "NoSealedRegisters": 1, "PitayaSMC": 3, "PitayaSetup": 3, "planckBoot": 0.1,
         "adtc": 9, "DeviceTrees": 1, "PiUtilities": 21, "kernel collection": 18, "Recovery": 45, "Setup files": 4, "Start file": 2, "Drive image": 77,
         // 27.3 GB in each direction: 39 MB/s over a Raspberry Pi's USB 2.0, and an adapter of the slower kind
         "Writing over USB-C": 700, "Verifying over USB-C": 700, "Verifying in the Raspberry Pi": 75, "Writing in an adapter": 140, "Verifying in an adapter": 140,

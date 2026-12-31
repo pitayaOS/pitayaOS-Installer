@@ -6,11 +6,23 @@ import Testing
 @MainActor struct InstallerListTests {
     private let distribution = try! Distribution.load(from: Distribution.bundled)
     private var list: MacOSFile { distribution.macOS.first { $0.build == "25G450" }! }
-    private var board: Board { distribution.boards.first { $0.id == "pi5" }! }
+    private var board: Board { distribution.board("pi5", with: "25G450")! }
 
     @Test func theVersionIsThere() {
-        #expect(distribution.macOS.map(\.build) == ["25G450"] && distribution.boards.count == 5)
+        #expect(distribution.macOS.map(\.build) == ["26C91", "25G450"] && distribution.boards.count == 5)
         #expect(board.isAvailable && board.blocking.isEmpty)
+    }
+
+    /// 27 has a driver of ours that 26 doesn't have, and Apple's two that its screen waits for, whatever is chosen.
+    @Test func the27thHasWhatItWaitsFor() throws {
+        let new = try #require(distribution.macOS.first { $0.build == "26C91" }), pi5 = try #require(distribution.board("pi5", with: "26C91")), off = Dictionary(uniqueKeysWithValues: ["usb", "video", "wireless", "card", "header"].map { ($0, OptionValue.toggle(false)) })
+        for values in [[:], off] {
+            let needs = BuildNeeds(list: new, board: pi5, values: values), apple = try #require(new.appleKexts(for: needs.projects))
+            #expect(needs.unknownParts.isEmpty && Set(["com.apple.iokit.IOTimeSyncFamily", "com.apple.plugin.IOgPTPPlugin", "com.apple.security.Image4"]).isSubset(of: apple) && !apple.contains("com.apple.nke.asp_tcp"))
+            #expect(pi5.parts(with: values).isSuperset(of: ["NoSealedRegisters", "RP1Ethernet", ShaderHelper.programName]) && board.parts(with: values).isDisjoint(with: ["NoSealedRegisters", ShaderHelper.programName]))
+            let graphics = try #require(needs.projects.first { $0.builds.contains(ShaderHelper.programName) })
+            #expect(graphics.products?[ShaderHelper.programName]?.hasSuffix("/\(ShaderHelper.programName)") == true && graphics.products?["BroadcomV3D71AheadJob"]?.hasSuffix("/\(ShaderHelper.launchdName)") == true)
+        }
     }
 
     /// Every part has a project, and every published project can be built.
@@ -193,6 +205,26 @@ import Testing
         #expect(try Data(contentsOf: work.parts.appending(path: "A.kext")) == Data("kext".utf8))
         #expect(throws: ProjectBuilder.Failure.self) { try builder(["B"], .built(ready.path)).collect() }
         await #expect(throws: ProjectBuilder.Failure.self) { try await builder(["A"], .release).fetch() }
+    }
+
+    /// Drivers for two macOS can have one name. The second must not take the place of the first without a word.
+    @Test func twoPartsOfOneNameStopTheBuild() async throws {
+        let root = URL.temporaryDirectory.appending(path: "twice-\(UUID().uuidString)"); defer { try? FileManager.default.removeItem(at: root) }
+        let work = WorkFolder(root: root.appending(path: "work")); try work.create()
+        func item(_ project: String, _ text: String, _ product: String) throws -> BuildPlan.Project {
+            let ready = root.appending(path: project); try FileManager.default.createDirectory(at: ready, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: ready.appending(path: (product as NSString).lastPathComponent))
+            return .init(project: MacOSFile.Project(name: project, url: nil, commit: nil, tag: nil, builds: ["NVMe"], uses: nil, steps: nil, products: ["NVMe": product]), source: .built(ready.path), parts: ["NVMe"])
+        }
+        let old = try item("For26", "26", "build/NVMe.kext"), new = try item("For27", "27", "out/NVMe.kext"), other = try item("Other", "x", "NVMeStubs.kext")
+        let twice = try #require(ProjectBuildEngine.madeTwice([old, other, new]))
+        #expect(twice.file == "NVMe.kext" && twice.projects == ["For26", "For27"] && ProjectBuildEngine.madeTwice([old, other]) == nil)
+        try ProjectBuilder(item: old, work: work, environment: [:]).collect()
+        #expect(throws: ProjectBuilder.Failure.self) { try ProjectBuilder(item: new, work: work, environment: [:]).collect() }
+        #expect(try Data(contentsOf: work.parts.appending(path: "NVMe.kext")) == Data("26".utf8))
+        // In the lists that the app brings along no two are the same
+        let distribution = try Distribution.load(from: Distribution.bundled)
+        for list in distribution.macOS { #expect(ProjectBuildEngine.madeTwice(list.projects.map { .init(project: $0, source: .release, parts: $0.builds) }) == nil, "\(list.version)") }
     }
 
     /// Without paths or names of this Mac: the list may be shown to others.

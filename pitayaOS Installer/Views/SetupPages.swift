@@ -83,7 +83,7 @@ struct ComponentsPage: View {
     }
 
     private func row(_ kind: ComponentKind) -> some View {
-        ControlRow(title: kind.title, detail: kind.detail) {
+        ControlRow(title: kind.title, detail: kind == .macOS ? (model.system ?? (model.systems.count == 1 ? model.systems[0] : nil)).map { "Apple’s “Install macOS” app of \($0.version)" } ?? kind.detail : kind.detail) {
             Image(systemName: kind.symbol).font(.system(size: 20)).foregroundStyle(.secondary).frame(width: 30)
         } control: {
             Group {
@@ -171,6 +171,32 @@ struct BoardPage: View {
         }
         // Which options there are depends on the macOS, so it is looked for before the next page
         .task(id: model.boardID) { await model.findComponents() }
+    }
+}
+
+/// Only if the board can have more than one.
+struct MacOSPage: View {
+    let model: InstallerModel
+
+    var body: some View {
+        PageLayout(subtitle: model.system.map { "The installer will install macOS \($0.version)." } ?? "Select the macOS you want on your \(model.board?.name ?? "board").") {
+            CardRow {
+                ForEach(model.systems, id: \.build) { system in
+                    let isAvailable = model.isAvailable(system)
+                    SelectionCard(title: "macOS \(system.version)", lines: model.problem(of: system) ?? [model.status(of: system)?.note ?? ""], isSelected: model.macOSBuild == system.build, isAvailable: isAvailable) {
+                        model.select(system)
+                    } picture: {
+                        MacOSPicture(version: system.version).opacity(isAvailable ? 1 : 0.45)
+                    }
+                }
+            }
+        } footer: {
+            if model.systems.contains(where: { model.problem(of: $0) != nil }) { Text("To make an installer for macOS 27, this Mac needs macOS 27 or later.").foregroundStyle(.secondary) }
+        } buttons: {
+            NavigationButtons(model: model)
+        }
+        // The options come next, and which there are depends on the macOS
+        .task(id: model.macOSBuild) { await model.findComponents() }
     }
 }
 

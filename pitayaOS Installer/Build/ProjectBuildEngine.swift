@@ -3,6 +3,8 @@ import Synchronization
 
 /// Fetches and builds the projects of the release, joins the kernel collection, and makes the image of a drive if the lists have all that belongs to one. If the user has chosen a drive, the image is written to it, and nothing else ever writes there.
 nonisolated struct ProjectBuildEngine: BuildEngine {
+    struct Failure: LocalizedError { let errorDescription: String? }
+
     var work = WorkFolder.standard
     private let skip = SkipFlag()
 
@@ -45,6 +47,13 @@ nonisolated struct ProjectBuildEngine: BuildEngine {
 
     private static let collection = "kernel collection"
 
+    /// A file that two of the plan's parts would be. All of them come into one folder, by their names.
+    static func madeTwice(_ projects: [BuildPlan.Project]) -> (file: String, projects: [String])? {
+        var makers: [String: [String]] = [:]
+        for item in projects { for part in item.parts { if let path = item.project.products?[part] { makers[(path as NSString).lastPathComponent, default: []].append(item.project.name) } } }
+        return makers.filter { $0.value.count > 1 }.min { $0.key < $1.key }.map { ($0.key, $0.value) }
+    }
+
     private static func reader(_ drive: Drive) -> PiVerifier? { drive.nameInBoard.flatMap(PiVerifier.init(device:)) }
     private static func verifying(_ drive: Drive) -> String { reader(drive) == nil ? BuildTimes.verifying(inBoard: drive.isInBoard) : BuildTimes.verifyingInBoard }
 
@@ -66,6 +75,8 @@ nonisolated struct ProjectBuildEngine: BuildEngine {
         let ticker = Task { while !Task.isCancelled { reporter.tick(); try? await Task.sleep(for: .seconds(1)) } }
         defer { ticker.cancel() }
         await AttachedImage.closeLeftovers(below: work.root, tools: DiskTools(log: work.log(of: "Drives")))
+        // Said now, and not after an hour of building
+        if let twice = Self.madeTwice(plan.projects) { throw Failure(errorDescription: "“\(twice.file)” comes from \(twice.projects.formatted()). Only one of them can be used.") }
         try? FileManager.default.removeItem(at: work.parts)
         try work.create()
         let environment = Self.environment(plan, work)

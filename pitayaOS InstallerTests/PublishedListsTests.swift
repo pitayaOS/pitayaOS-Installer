@@ -24,7 +24,7 @@ import Testing
     }
 
     private static let api = "https://api.github.com/repos/pitayaOS/distribution-pitayaOS", raw = "https://raw.githubusercontent.com/pitayaOS/distribution-pitayaOS"
-    private static let places = ["release.json": "release.json", "25G450.json": "macOS/25G450.json", "pi5.json": "boards/raspberrypi/pi5.json", "common.json": "common.json", "bcm2712.json": "chips/bcm2712.json"]
+    private static let places = ["release.json": "release.json", "25G450.json": "macOS/25G450.json", "26C91.json": "macOS/26C91.json", "pi5.json": "boards/raspberrypi/pi5.json", "common.json": "common.json", "bcm2712.json": "chips/bcm2712.json"]
 
     private static func own(_ name: String) throws -> String { try String(contentsOf: Distribution.bundled.appending(path: name), encoding: .utf8) }
 
@@ -57,10 +57,10 @@ import Testing
 
     @Test func aSignedReleaseIsTaken() async throws {
         let gitHub = try Self.gitHub(), lists = try await gitHub.lists.newest()
-        #expect(lists.origin == .web(Self.first) && lists.macOS.map(\.build) == ["25G450"] && lists.boards.count == 5)
+        #expect(lists.origin == .web(Self.first) && lists.macOS.map(\.build) == ["26C91", "25G450"] && lists.boards.count == 5)
         #expect(lists.about.contains("(draft)") && lists.about.contains("a1a1a1a1") && lists.about.contains("2027-01-05") && lists.localFolders.isEmpty)
         // All files of the one commit, and nothing else
-        #expect(gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) } }.count == 7 && gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) }.allSatisfy { $0.contains("/\(Self.commit)/") } })
+        #expect(gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) } }.count == 8 && gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) }.allSatisfy { $0.contains("/\(Self.commit)/") } })
     }
 
     /// Before the first release nobody can say which state of a branch is right.
@@ -143,7 +143,7 @@ import Testing
         // An app that knows less refuses the kept lists, and takes no older ones either
         let less = base.appending(path: "Less")
         try KeptLists.write(Self.places.reduce(into: [:]) { $0[$1.value] = Data(try Self.own($1.key).replacingOccurrences(of: "\"Tools/build.sh\"", with: "\"Tools/make.sh\"").utf8) }, to: less)
-        await #expect(throws: PublishedLists.Failure(errorDescription: "GitHub has only an older release.")) { _ = try await ask(try Self.gitHub { $0["25G450.json"] = $0["25G450.json"]!.replacingOccurrences(of: "\"Tools/build.sh\"", with: "\"Tools/make.sh\"") }) { $0.own = less } }
+        await #expect(throws: PublishedLists.Failure(errorDescription: "GitHub has only an older release.")) { _ = try await ask(try Self.gitHub { files in for name in ["25G450.json", "26C91.json"] { files[name] = files[name]!.replacingOccurrences(of: "\"Tools/build.sh\"", with: "\"Tools/make.sh\"") } }) { $0.own = less } }
     }
 
     /// Lists that were made for this app after the last release: an older release isn't newer for being signed.
@@ -296,10 +296,11 @@ import Testing
         #expect(model.listsChanges.isEmpty)
         await model.askForLists(try Self.gitHub().lists)
         #expect(model.distribution?.origin != .app(reason: nil) && model.listsChanges.isEmpty, "the same lists")
-        let old = try #require(model.distribution?.macOS.first?.projects.first { $0.name == "xnu" }?.commit), new = String(repeating: "c3", count: 20)
+        let old = try #require(model.distribution?.macOS.first { $0.build == "25G450" }?.projects.first { $0.name == "xnu" }?.commit), new = String(repeating: "c3", count: 20)
         let other = InstallerModel(engine: SimulatedBuildEngine())
         other.boardID = "pi5"
         await other.askForLists(try Self.gitHub { $0["25G450.json"] = $0["25G450.json"]!.replacingOccurrences(of: old, with: new); $0["common.json"] = $0["common.json"]!.replacingOccurrences(of: "You can turn on FileVault", with: "FileVault is safe") }.lists)
+        other.select(try #require(other.systems.first { $0.build == "25G450" }))
         let rows = other.listsChanges
         #expect(rows.contains { $0 == ("xnu", "\(old.prefix(8)) → c3c3c3c3") } && rows.contains { $0.0 == "Key Store" && $0.1.hasPrefix("FileVault is safe") } && rows.count == 2)
         // A warning that is gone is not only shown

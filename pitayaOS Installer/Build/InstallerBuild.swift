@@ -55,8 +55,9 @@ nonisolated struct InstallerBuild: Sendable {
         let trees = try names.mapValues { try DeviceTree(Data(contentsOf: part($0))) }
         guard let model = trees[.macOS]?.model else { throw Failure(errorDescription: "macOS’s device tree has no name for the machine.") }
         let installation = Installation(plan: plan, version: macOS.version ?? macOS.macOSVersion ?? "", build: build, longVersion: InstallerPackage.longVersion(restoreVersion) ?? "", model: model, set: SetupPackage.jobNumber)
+        let shaderHelper = plan.projects.contains { $0.parts.contains(ShaderHelper.programName) } ? ShaderHelper(program: try part(ShaderHelper.programName), launchdFile: try part(ShaderHelper.launchdName)) : nil
         let setup = try await SetupPackage(metalBundle: metalBundle, settingsApp: part("Pi Settings.app"), model: model,
-                                           filmHelper: hasFilms ? FilmHelper(program: part(FilmHelper.programName), launchdFile: part(FilmHelper.launchdName)) : nil, commands: has("install") ? .init(folder: part("install"), sums: part("install.sha256")) : nil, firstSettings: plan.firstSettings, installation: installation,
+                                           filmHelper: hasFilms ? FilmHelper(program: part(FilmHelper.programName), launchdFile: part(FilmHelper.launchdName)) : nil, shaderHelper: shaderHelper, commands: has("install") ? .init(folder: part("install"), sums: part("install.sha256")) : nil, firstSettings: plan.firstSettings, installation: installation,
                                            installScript: part("install.sh"), format: part("FORMAT"), name: "pitayaOS \(plan.release)", work: folder, log: log).make()
         record.add(setup, as: "package.tgz")
 
@@ -88,9 +89,11 @@ nonisolated struct InstallerBuild: Sendable {
             guard Self.agree(loader: loader.binary, setup: try Data(contentsOf: part("PitayaSetup.kext").appending(path: "Contents/MacOS/PitayaSetup"))) else {
                 throw Failure(errorDescription: "These versions of planckBoot and PitayaSetup don’t belong together: macOS’s protected folders would never be closed. Choose the newest of both under “Versions…”.")
             }
-            ownPrograms = try TrustedList.make(of: [metalBundle])
-            // The bundle's two programs, for two kinds of processor each. A third one must not get onto the list unseen
-            guard ownPrograms?.count == 24 + 4 * 24 else { throw Failure(errorDescription: "The graphics files have other programs in them than this version of the app knows.") }
+            // Beside the graphics files only the program that loads them as root, before anybody has logged in
+            ownPrograms = try TrustedList.make(of: [metalBundle] + (shaderHelper.map { [$0.program] } ?? []))
+            // The bundle's two programs, for two kinds of processor each. Another one must not get onto the list unseen
+            let others = try shaderHelper.map { try TrustedList.fingerprints(of: $0.program).count } ?? 0
+            guard others <= 2, ownPrograms?.count == 24 + (4 + others) * 24 else { throw Failure(errorDescription: "The graphics files have other programs in them than this version of the app knows.") }
         }
         // Without its driver macOS would find neither a chip nor the partition
         guard plan.settingsPlace == .chip || kexts["io.xcr.PitayaNOR"] != nil else { throw Failure(errorDescription: "The kernel collection has no driver for settings in a partition.") }

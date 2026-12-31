@@ -1,0 +1,653 @@
+{
+  "version": "27.3.1",
+  "build": "26C91",
+  "note": "The set that belongs together for installing macOS 27.3.1 onto a Raspberry Pi 5.",
+  "minimumDriveBytes": 120000000000,
+  "requirements": [
+    {
+      "id": "xcode",
+      "minimum": "27.3",
+      "for": [
+        "install",
+        "update"
+      ],
+      "address": "https://apps.apple.com/app/xcode/id497799835",
+      "bytes": 4300000000,
+      "needed": "always",
+      "from": "user",
+      "note": "The Command Line Tools alone are not enough. Older versions are not tried."
+    },
+    {
+      "id": "kernelDebugKit",
+      "build": "26C91",
+      "for": [
+        "install",
+        "update"
+      ],
+      "address": "https://developer.apple.com/download/all/?q=Kernel%20Debug%20Kit%2027.3.1",
+      "bytes": 2300000000,
+      "needed": "always",
+      "from": "user",
+      "note": "Must be the same build as macOS. Apple's download needs a login."
+    },
+    {
+      "id": "macOS",
+      "build": "26C91",
+      "for": [
+        "install"
+      ],
+      "address": "https://support.apple.com/102662",
+      "bytes": 18000000000,
+      "needed": "always",
+      "from": "user",
+      "note": "No other build: several drivers rely on the inner layout of Apple's classes in this one."
+    },
+    {
+      "id": "metalToolchain",
+      "for": [
+        "install",
+        "update"
+      ],
+      "bytes": 3200000000,
+      "needed": [
+        "BroadcomV3D71"
+      ],
+      "from": "xcode"
+    },
+    {
+      "id": "homebrew",
+      "packages": [
+        "uv",
+        "meson",
+        "ninja",
+        "cmake",
+        "pkgconf"
+      ],
+      "for": [
+        "install",
+        "update"
+      ],
+      "address": "https://brew.sh/",
+      "bytes": 800000000,
+      "needed": [
+        "BroadcomV3D71"
+      ],
+      "from": "homebrew",
+      "note": "Enough for a build from a clean clone on 2026-12-28."
+    }
+  ],
+  "projects": [
+    {
+      "name": "xnu",
+      "url": "https://github.com/pitayaOS/xnu.git",
+      "commit": "531156a8b2a95dda9605f1d052783cd86dced6b8",
+      "builds": [
+        "kernel"
+      ],
+      "steps": [
+        "tools/bcm2712/build.sh"
+      ],
+      "products": {
+        "kernel": "BUILD/development/xnu/DEVELOPMENT_ARM64_BCM2712/kernel.development.bcm2712"
+      }
+    },
+    {
+      "name": "BroadcomBCM2712",
+      "url": "https://github.com/pitayaOS/BroadcomBCM2712.git",
+      "commit": "f25dc0f85746ddf984be950be98ec6399ceaf45b",
+      "builds": [
+        "BroadcomBCM2712PCIe",
+        "BroadcomBCM2712NVMe",
+        "NVMeStubs",
+        "BroadcomBCM2712GPIO",
+        "BroadcomBCM2712UART",
+        "BroadcomBCM2712Mailbox",
+        "BroadcomBCM2712Clocks",
+        "BroadcomBCM2712Watchdog",
+        "BroadcomBCM2712Display",
+        "BroadcomBCM2712Sound",
+        "BroadcomBCM2712SDHCI",
+        "BroadcomBCM2712HEVC",
+        "BroadcomBCM2712IOMMU",
+        "HEVCHelper",
+        "HEVCHelperJob"
+      ],
+      "steps": [
+        "MACOS=27 Tools/build.sh"
+      ],
+      "products": {
+        "BroadcomBCM2712PCIe": "build/xcode-27/Build/Products/Release/BroadcomBCM2712PCIe.kext",
+        "BroadcomBCM2712NVMe": "build/xcode-27/Build/Products/Release/BroadcomBCM2712NVMe.kext",
+        "NVMeStubs": "build/xcode-27/Build/Products/Release/NVMeStubs.kext",
+        "BroadcomBCM2712GPIO": "build/xcode-27/Build/Products/Release/BroadcomBCM2712GPIO.kext",
+        "BroadcomBCM2712UART": "build/xcode-27/Build/Products/Release/BroadcomBCM2712UART.kext",
+        "BroadcomBCM2712Mailbox": "build/xcode-27/Build/Products/Release/BroadcomBCM2712Mailbox.kext",
+        "BroadcomBCM2712Clocks": "build/xcode-27/Build/Products/Release/BroadcomBCM2712Clocks.kext",
+        "BroadcomBCM2712Watchdog": "build/xcode-27/Build/Products/Release/BroadcomBCM2712Watchdog.kext",
+        "BroadcomBCM2712Display": "build/xcode-27/Build/Products/Release/BroadcomBCM2712Display.kext",
+        "BroadcomBCM2712Sound": "build/xcode-27/Build/Products/Release/BroadcomBCM2712Sound.kext",
+        "BroadcomBCM2712HEVC": "build/xcode-27/Build/Products/Release/BroadcomBCM2712HEVC.kext",
+        "BroadcomBCM2712IOMMU": "build/xcode-27/Build/Products/Release/BroadcomBCM2712IOMMU.kext",
+        "HEVCHelper": "build/xcode-27/Build/Products/Release/helper",
+        "HEVCHelperJob": "HEVCHelper/io.xcr.BroadcomBCM2712HEVC.helper.plist",
+        "BroadcomBCM2712SDHCI": "build/xcode-27/Build/Products/Release/BroadcomBCM2712SDHCI.kext"
+      }
+    },
+    {
+      "name": "RP1",
+      "url": "https://github.com/pitayaOS/RP1.git",
+      "commit": "1917992977ccbc6f639f04b67fec80820f164e7f",
+      "builds": [
+        "RP1",
+        "RP1XHCI",
+        "RP1Ethernet",
+        "RP1Fan",
+        "RP1Header",
+        "RP1SPI"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "RP1": "build/xcode27/Build/Products/Release/RP1.kext",
+        "RP1XHCI": "build/xcode27/Build/Products/Release/RP1XHCI.kext",
+        "RP1Ethernet": "build/xcode27/Build/Products/Release/RP1Ethernet.kext",
+        "RP1Fan": "build/xcode27/Build/Products/Release/RP1Fan.kext",
+        "RP1Header": "build/xcode27/Build/Products/Release/RP1Header.kext",
+        "RP1SPI": "build/xcode27/Build/Products/Release/RP1SPI.kext"
+      }
+    },
+    {
+      "name": "BroadcomV3D71",
+      "url": "https://github.com/pitayaOS/BroadcomV3D71.git",
+      "commit": "f8d98f68cf11da441ab4fdc3cc8307a8a962501f",
+      "builds": [
+        "BroadcomV3D71",
+        "BroadcomV3D71MTLDriver",
+        "BroadcomV3D71Ahead",
+        "BroadcomV3D71AheadJob"
+      ],
+      "steps": [
+        "tools/shaders.sh",
+        "[ ! -d .git ] || git checkout -q -- BroadcomV3D71",
+        "tools/llvm.sh",
+        "tools/mesa-plugin.sh",
+        "LLVM=none tools/compiler.sh",
+        "tools/build-plugin.sh",
+        "tools/build-kext.sh",
+        "tools/build-ahead.sh"
+      ],
+      "products": {
+        "BroadcomV3D71": "build/BroadcomV3D71.kext",
+        "BroadcomV3D71MTLDriver": "build/pi/BroadcomV3D71MTLDriver.bundle",
+        "BroadcomV3D71Ahead": "build/pi/BroadcomV3D71Ahead",
+        "BroadcomV3D71AheadJob": "build/pi/io.xcr.BroadcomV3D71Ahead.plist"
+      }
+    },
+    {
+      "name": "InfineonCYW43455",
+      "url": "https://github.com/pitayaOS/InfineonCYW43455.git",
+      "commit": "ff5b1c0d2ea487d2594915bc96ee1a04a0da817e",
+      "builds": [
+        "InfineonCYW43455",
+        "InfineonCYW43455Bluetooth"
+      ],
+      "steps": [
+        "xcodebuild -project InfineonCYW43455.xcodeproj -scheme InfineonCYW43455 -configuration Release -derivedDataPath build/xcode build",
+        "xcodebuild -project InfineonCYW43455.xcodeproj -scheme InfineonCYW43455Bluetooth -configuration Release -derivedDataPath build/xcode build"
+      ],
+      "products": {
+        "InfineonCYW43455": "build/xcode/Build/Products/Release/InfineonCYW43455.kext",
+        "InfineonCYW43455Bluetooth": "build/xcode/Build/Products/Release/InfineonCYW43455Bluetooth.kext"
+      }
+    },
+    {
+      "name": "PitayaMemoryDisk",
+      "url": "https://github.com/pitayaOS/PitayaMemoryDisk.git",
+      "commit": "1b184048f1c156919f60fe432b56584693e2b1f2",
+      "builds": [
+        "PitayaMemoryDisk"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "PitayaMemoryDisk": "build/xcode/Build/Products/Release/PitayaMemoryDisk.kext"
+      }
+    },
+    {
+      "name": "NoSealedRegisters",
+      "url": "https://github.com/pitayaOS/NoSealedRegisters.git",
+      "commit": "683a01414779b10478a83f980bd55fee43890009",
+      "builds": [
+        "NoSealedRegisters"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "NoSealedRegisters": "build/NoSealedRegisters.kext"
+      }
+    },
+    {
+      "name": "PitayaSecrets",
+      "url": "https://github.com/pitayaOS/PitayaSecrets.git",
+      "commit": "5432651073705dc446cfbda854e6ea1a951ca73e",
+      "builds": [
+        "PitayaSecrets"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "PitayaSecrets": "build/PitayaSecrets.kext"
+      },
+      "note": "The key store behind accounts and FileVault."
+    },
+    {
+      "name": "PitayaNOR",
+      "url": "https://github.com/pitayaOS/PitayaNOR.git",
+      "commit": "9652dd2971e27ab8e825abd922a310ab6a0c847c",
+      "builds": [
+        "PitayaNOR"
+      ],
+      "steps": [
+        "Tools/build.sh build -DPI_LOG_MAX=1"
+      ],
+      "products": {
+        "PitayaNOR": "build/PitayaNOR.kext"
+      },
+      "note": "The partition for macOS's settings, in place of a flash chip."
+    },
+    {
+      "name": "PitayaSMC",
+      "url": "https://github.com/pitayaOS/PitayaSMC.git",
+      "commit": "311e695e94e432c34485bc16e4aec3d72df89b4b",
+      "builds": [
+        "PitayaSMC"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "PitayaSMC": "build/xcode/Build/Products/Release/PitayaSMC.kext"
+      },
+      "note": "Temperature and fan where macOS looks for them. Without it PerfPowerServices keeps a processor core busy."
+    },
+    {
+      "name": "PitayaSetup",
+      "url": "https://github.com/pitayaOS/PitayaSetup.git",
+      "commit": "4024919e99dd428001994338eadfe53aa592d0eb",
+      "builds": [
+        "PitayaSetup",
+        "PitayaSetupScript",
+        "PitayaSetupFormat"
+      ],
+      "steps": [
+        "xcodebuild -project PitayaSetup.xcodeproj -scheme PitayaSetup -configuration Release -derivedDataPath build/xcode build"
+      ],
+      "products": {
+        "PitayaSetup": "build/xcode/Build/Products/Release/PitayaSetup.kext",
+        "PitayaSetupScript": "Package/install.sh",
+        "PitayaSetupFormat": "Package/FORMAT"
+      },
+      "note": "Puts our files onto the new macOS, before Apple's setup."
+    },
+    {
+      "name": "planckBoot",
+      "url": "https://github.com/pitayaOS/planckBoot.git",
+      "commit": "90ddf80547cef71af775eaaf16d8881bfbc5dae5",
+      "builds": [
+        "planckBoot"
+      ],
+      "maker": "loader"
+    },
+    {
+      "name": "DeviceTreeKit",
+      "url": "https://github.com/pitayaOS/DeviceTreeKit.git",
+      "commit": "e03e907cd21132323a829018a0fb62fd19fdbc54",
+      "tag": "0.1.0",
+      "builds": []
+    },
+    {
+      "name": "adtc",
+      "url": "https://github.com/pitayaOS/adtc.git",
+      "commit": "9a565e3e97e3bfc68da48e596f435c3d0740400f",
+      "tag": "0.1.0",
+      "builds": [
+        "adtc"
+      ],
+      "steps": [
+        "swift build -c release"
+      ],
+      "products": {
+        "adtc": ".build/release/adtc"
+      }
+    },
+    {
+      "name": "DeviceTrees",
+      "url": "https://github.com/pitayaOS/DeviceTrees.git",
+      "commit": "8cd7d01dac907c11544de94439e2de44bc212b27",
+      "builds": [
+        "rpi5-macos-recovery.adt",
+        "rpi5-macos-update.adt",
+        "rpi5-macos.adt"
+      ],
+      "steps": [
+        "sed -i '' 's|^\\( *\\)// \\(/include/ \"bcm2712-sdhci.dtsi\"\\)|\\1\\2|' raspberrypi/rpi5-macos-nodes.dtsi",
+        "make -B"
+      ],
+      "products": {
+        "rpi5-macos-recovery.adt": "build/raspberrypi/rpi5-macos-recovery.adt",
+        "rpi5-macos-update.adt": "build/raspberrypi/rpi5-macos-update.adt",
+        "rpi5-macos.adt": "build/raspberrypi/rpi5-macos.adt"
+      },
+      "uses": [
+        "adtc"
+      ],
+      "note": "The slot for SD cards is switched on here. The app takes it out again, but for an installed macOS with the option for it."
+    },
+    {
+      "name": "BoardModels",
+      "url": "https://github.com/pitayaOS/BoardModels.git",
+      "commit": "cf3fc5c0129bb1bffe56eacd61645ebd13d0c011",
+      "builds": []
+    },
+    {
+      "name": "PiUtilities",
+      "url": "https://github.com/pitayaOS/PiUtilities.git",
+      "commit": "c4b8f726b5abd29e5e656af377167facf0134869",
+      "builds": [
+        "Pi Settings",
+        "Commands",
+        "CommandSums"
+      ],
+      "steps": [
+        "Tools/build.sh"
+      ],
+      "products": {
+        "Pi Settings": "build/ReleaseData/Build/Products/Release/Pi Settings.app",
+        "Commands": "build/install",
+        "CommandSums": "build/install.sha256"
+      }
+    }
+  ],
+  "appleKexts": {
+    "macOS": {
+      "status": "tested",
+      "identifiers": [
+        "com.apple.AppleEmbeddedSimpleSPINORFlasher",
+        "com.apple.AppleFSCompression.AppleFSCompressionTypeDataless",
+        "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+        "com.apple.AppleSystemPolicy",
+        "com.apple.UVCService",
+        "com.apple.driver.AppleA7IOP",
+        "com.apple.driver.AppleARMPMU",
+        "com.apple.driver.AppleARMPlatform",
+        "com.apple.driver.AppleAudioClockLibs",
+        "com.apple.driver.AppleBSDKextStarter",
+        "com.apple.driver.AppleBSDKextStarterTMPFS",
+        "com.apple.driver.AppleBSDKextStarterVPN",
+        "com.apple.driver.AppleBluetoothHIDKeyboard",
+        "com.apple.driver.AppleBluetoothHIDMouse",
+        "com.apple.driver.AppleCallbackPowerSource",
+        "com.apple.driver.AppleDiskImages2",
+        "com.apple.driver.AppleEffaceableStorage",
+        "com.apple.driver.AppleEmbeddedPCIE",
+        "com.apple.driver.AppleEmbeddedTempSensor",
+        "com.apple.driver.AppleFileSystemDriver",
+        "com.apple.driver.AppleGameControllerPersonality",
+        "com.apple.driver.AppleHIDKeyboard",
+        "com.apple.driver.AppleHIDMouse",
+        "com.apple.driver.AppleIISController",
+        "com.apple.driver.AppleM2ScalerCSCDriver",
+        "com.apple.driver.AppleMobileApNonce",
+        "com.apple.driver.AppleMobileFileIntegrity",
+        "com.apple.driver.AppleNANDConfigAccess",
+        "com.apple.driver.AppleOnboardSerial",
+        "com.apple.driver.ApplePIODMA",
+        "com.apple.driver.AppleSEPManager",
+        "com.apple.driver.AppleSMC",
+        "com.apple.driver.AppleSyntheticGameController",
+        "com.apple.driver.AppleUSBAudio",
+        "com.apple.driver.AppleUSBHIDMouse",
+        "com.apple.driver.AppleUSBHostMergeProperties",
+        "com.apple.driver.AppleVPCredentialManager",
+        "com.apple.driver.AppleVPKeyStore",
+        "com.apple.driver.AppleVirtIO",
+        "com.apple.driver.AppleVirtualPlatform",
+        "com.apple.driver.DiskImages",
+        "com.apple.driver.DiskImages.CryptoEncoding",
+        "com.apple.driver.DiskImages.FileBackingStore",
+        "com.apple.driver.DiskImages.HTTPBackingStore",
+        "com.apple.driver.DiskImages.KernelBacked",
+        "com.apple.driver.DiskImages.RAMBackingStore",
+        "com.apple.driver.DiskImages.ReadWriteDiskImage",
+        "com.apple.driver.DiskImages.SparseDiskImage",
+        "com.apple.driver.DiskImages.UDIFDiskImage",
+        "com.apple.driver.IOBluetoothHIDDriver",
+        "com.apple.driver.IODARTFamily",
+        "com.apple.driver.IOSlaveProcessor",
+        "com.apple.driver.RTBuddy",
+        "com.apple.driver.driverkit.serial",
+        "com.apple.driver.mDNSOffloadUserClient",
+        "com.apple.driver.usb.AppleUSBCommon",
+        "com.apple.driver.usb.AppleUSBHostCompositeDevice",
+        "com.apple.driver.usb.AppleUSBHostDeviceSupport",
+        "com.apple.driver.usb.AppleUSBHostPacketFilter",
+        "com.apple.driver.usb.AppleUSBHostPlatformProperties",
+        "com.apple.driver.usb.AppleUSBHostiOSDevice",
+        "com.apple.driver.usb.AppleUSBHub",
+        "com.apple.driver.usb.AppleUSBUserHCI",
+        "com.apple.driver.usb.AppleUSBXHCI",
+        "com.apple.driver.usb.IOUSBHostHIDDevice",
+        "com.apple.driver.usb.IOUSBHostHIDDeviceSafeBoot",
+        "com.apple.driver.watchdog",
+        "com.apple.filesystems.apfs",
+        "com.apple.filesystems.autofs",
+        "com.apple.filesystems.cd9660",
+        "com.apple.filesystems.cddafs",
+        "com.apple.filesystems.exfat",
+        "com.apple.filesystems.lifs",
+        "com.apple.filesystems.msdosfs",
+        "com.apple.filesystems.nfs",
+        "com.apple.filesystems.smbfs",
+        "com.apple.filesystems.tmpfs",
+        "com.apple.filesystems.udf",
+        "com.apple.filesystems.webdav",
+        "com.apple.iokit.CoreAnalyticsFamily",
+        "com.apple.iokit.EndpointSecurity",
+        "com.apple.iokit.IOAVFamily",
+        "com.apple.iokit.IOAccessoryManager",
+        "com.apple.iokit.IOAudio2Family",
+        "com.apple.iokit.IOAudioFamily",
+        "com.apple.iokit.IOBluetoothFamily",
+        "com.apple.iokit.IOCDStorageFamily",
+        "com.apple.iokit.IOCECFamily",
+        "com.apple.iokit.IOCryptoAcceleratorFamily",
+        "com.apple.iokit.IOGameControllerFamily",
+        "com.apple.iokit.IOGraphicsFamily",
+        "com.apple.iokit.IOHDCPFamily",
+        "com.apple.iokit.IOHIDEventDriver",
+        "com.apple.iokit.IOHIDEventDriverSafeBoot",
+        "com.apple.iokit.IOHIDFamily",
+        "com.apple.iokit.IOHIDSystem",
+        "com.apple.iokit.IOKitRegistryCompatibility",
+        "com.apple.iokit.IOMobileGraphicsFamily",
+        "com.apple.iokit.IONVMeFamily",
+        "com.apple.iokit.IONetworkingFamily",
+        "com.apple.iokit.IOPCIFamily",
+        "com.apple.iokit.IOPortFamily",
+        "com.apple.iokit.IOReportFamily",
+        "com.apple.iokit.IOSerialFamily",
+        "com.apple.iokit.IOSkywalkFamily",
+        "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+        "com.apple.iokit.IOStorageFamily",
+        "com.apple.iokit.IOSurface",
+        "com.apple.iokit.IOTimeSyncFamily",
+        "com.apple.iokit.IOUSBDeviceFamily",
+        "com.apple.iokit.IOUSBHostFamily",
+        "com.apple.iokit.IOUserEthernet",
+        "com.apple.kec.AppleEncryptedArchive",
+        "com.apple.kec.Compression",
+        "com.apple.kec.Libm",
+        "com.apple.kec.corecrypto",
+        "com.apple.kext.AppleMatch",
+        "com.apple.kext.CoreTrust",
+        "com.apple.kext.mcx.alr",
+        "com.apple.kext.triggers",
+        "com.apple.macos.driver.AppleUSBEthernetHost",
+        "com.apple.nke.l2tp",
+        "com.apple.nke.ppp",
+        "com.apple.nke.pppoe",
+        "com.apple.plugin.IOgPTPPlugin",
+        "com.apple.security.AppleImage4",
+        "com.apple.security.AppleVPBootPolicy",
+        "com.apple.security.Image4",
+        "com.apple.security.quarantine",
+        "com.apple.security.sandbox"
+      ],
+      "note": "With the two that WindowServer waits for (IOTimeSyncFamily, IOgPTPPlugin), whatever is chosen."
+    },
+    "everyday": {
+      "only": "everyday",
+      "note": "USB drives, card readers, optical drives, USB network and serial adapters, Apple's trackpads. Only for a collection of the installed macOS: Apple's installer must not see another drive.",
+      "identifiers": [
+        "com.apple.iokit.IOSCSIArchitectureModelFamily",
+        "com.apple.iokit.IOSCSIBlockCommandsDevice",
+        "com.apple.iokit.IOSCSIReducedBlockCommandsDevice",
+        "com.apple.iokit.IOUSBMassStorageDriver",
+        "com.apple.iokit.IOSCSIMultimediaCommandsDevice",
+        "com.apple.iokit.IODVDStorageFamily",
+        "com.apple.iokit.IOBDStorageFamily",
+        "com.apple.iokit.SCSITaskUserClient",
+        "com.apple.driver.AppleUSBMassStorageInterfaceNub",
+        "com.apple.driver.AppleStorageDrivers",
+        "com.apple.driver.SCSIDeviceSpecifics",
+        "com.apple.driver.USBStorageDeviceSpecifics",
+        "com.apple.driver.AppleUSBCardReader",
+        "com.apple.driver.AppleUSBODD",
+        "com.apple.driver.usb.networking",
+        "com.apple.driver.usb.cdc",
+        "com.apple.driver.usb.cdc.ecm",
+        "com.apple.driver.usb.cdc.ncm",
+        "com.apple.driver.usb.cdc.acm",
+        "com.apple.driver.usb.ethernet.asix",
+        "com.apple.driver.usb.realtek8153patcher",
+        "com.apple.driver.usb.serial",
+        "com.apple.driver.AppleUSBTopCaseDriver",
+        "com.apple.driver.AppleTopCaseHIDEventDriver",
+        "com.apple.driver.AppleTopCaseDriverV2",
+        "com.apple.driver.AppleMultitouchDriver",
+        "com.apple.driver.AppleActuatorDriver",
+        "com.apple.driver.AppleInputDeviceSupport",
+        "com.apple.driver.AppleFirmwareUpdateKext"
+      ]
+    },
+    "wireless": {
+      "with": "InfineonCYW43455",
+      "identifiers": [
+        "com.apple.driver.AppleBCMWLANCore",
+        "com.apple.driver.AppleOLYHAL",
+        "com.apple.driver.IOImageLoader",
+        "com.apple.driver.corecapture",
+        "com.apple.iokit.IO80211Family"
+      ]
+    }
+  },
+  "bootArguments": {
+    "note": "For the four starts of an installation. The least set was not looked for.",
+    "arguments": [
+      {
+        "value": "debug=0xa",
+        "needed": false,
+        "option": "verbose=on",
+        "why": "With text on the screen, the text of a kernel panic goes to the serial line as well."
+      },
+      {
+        "value": "serial=3",
+        "needed": false,
+        "option": "console=on",
+        "why": "Text on a serial cable; costs time."
+      },
+      {
+        "value": "-noprogress",
+        "needed": false,
+        "option": "verbose=on",
+        "why": "Text in place of Apple's picture while it starts."
+      },
+      {
+        "value": "-v",
+        "needed": false,
+        "option": "verbose=on",
+        "why": "Text instead of a picture while macOS starts."
+      },
+      {
+        "value": "amfi_get_out_of_my_way=1",
+        "needed": true,
+        "lowersProtection": true,
+        "why": "Recovery, the installer and the first start of macOS run without macOS's check of programs, as they have files of ours in them. After that macOS has the check, with a list of our own programs.",
+        "stages": [
+          "recovery",
+          "update",
+          "firstStart"
+        ]
+      },
+      {
+        "value": "amfi_allow_any_signature=1",
+        "needed": true,
+        "lowersProtection": true,
+        "why": "As the one before.",
+        "stages": [
+          "recovery",
+          "update",
+          "firstStart"
+        ]
+      },
+      {
+        "value": "-wdt-no-iokit",
+        "needed": true,
+        "why": "In Recovery and while the installer works, watchdogd does not mind how long the drivers take.",
+        "stages": [
+          "recovery",
+          "update"
+        ]
+      },
+      {
+        "value": "wdt=-1",
+        "needed": true,
+        "why": "The watchdog stays off in Recovery and while the installer works. macOS itself has it.",
+        "stages": [
+          "recovery",
+          "update"
+        ]
+      },
+      {
+        "value": "-restore",
+        "needed": true,
+        "stages": [
+          "update"
+        ],
+        "why": "Apple's second stage of the installation."
+      },
+      {
+        "value": "rd=md0",
+        "needed": true,
+        "stages": [
+          "update"
+        ],
+        "why": "It starts from its disk in memory."
+      },
+      {
+        "value": "serial_restart=1",
+        "needed": false,
+        "stages": [
+          "recovery",
+          "macOS"
+        ],
+        "option": "console=on",
+        "why": "The serial line can restart the board."
+      }
+    ]
+  }
+}

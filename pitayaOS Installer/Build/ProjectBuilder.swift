@@ -162,7 +162,8 @@ nonisolated struct ProjectBuilder: Sendable {
             guard let path = project.products?[part] else { throw failure("The release doesn’t say where “\(part)” lies after the build.") }
             let from = try place(of: path, part), to = work.parts.appending(path: (path as NSString).lastPathComponent)
             guard FileManager.default.fileExists(atPath: from.path) else { throw failure("The build has made no “\(part)”.") }
-            try? FileManager.default.removeItem(at: to)
+            // The folder was empty at the beginning of the build. One of two with the same name would go away without a word
+            guard !FileManager.default.fileExists(atPath: to.path) else { throw failure("There is already another “\(to.lastPathComponent)”.") }
             try FileManager.default.copyItem(at: from, to: to)
         }
     }

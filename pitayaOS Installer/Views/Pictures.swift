@@ -20,6 +20,20 @@ struct StatusPicture: View {
     }
 }
 
+/// The number of a macOS. Apple's own pictures of it aren't ours to pass on.
+struct MacOSPicture: View {
+    let version: String
+
+    private var colors: [Color] { version.majorVersion == "26" ? [.init(red: 0.95, green: 0.55, blue: 0.66), .init(red: 0.76, green: 0.20, blue: 0.40)] : [.init(red: 0.56, green: 0.30, blue: 0.58), .init(red: 0.25, green: 0.08, blue: 0.30)] }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .fill(LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom))
+            .overlay(Text(version.majorVersion).font(.system(size: 38, weight: .semibold, design: .rounded)).foregroundStyle(.white))
+            .frame(width: 78, height: 78)
+    }
+}
+
 struct DrivePicture: View {
     let drive: Drive
 

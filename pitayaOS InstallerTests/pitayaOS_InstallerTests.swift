@@ -49,7 +49,7 @@ struct DistributionTests {
     /// Each part that is needed has a project, steps, and a place where it lies.
     @Test func everythingCanBeBuilt() {
         for distribution in both { for list in distribution.macOS {
-            for board in distribution.boards where board.isAvailable {
+            for board in distribution.boards.compactMap({ distribution.board($0.id, with: list.build) }) where board.isAvailable {
                 let needs = BuildNeeds(list: list, board: board, values: [:])
                 #expect(needs.unknownParts.isEmpty)
                 #expect(needs.projects.allSatisfy { $0.canBeBuilt || !$0.isPublished })
@@ -201,6 +201,7 @@ struct BuildTests {
         func all() -> [String] { (FileManager.default.enumerator(atPath: own.path)?.allObjects as? [String] ?? []).filter { !$0.hasPrefix(".git/") }.sorted() }
         let before = all()
         func part() async throws -> String {
+            try? FileManager.default.removeItem(at: work.parts)   // as each build does
             try work.create(); try builder.prepareLog(); try await builder.fetch(); try await builder.build(); try builder.collect()
             return try String(contentsOf: work.parts.appending(path: "part"), encoding: .utf8)
         }
@@ -431,8 +432,8 @@ struct ComponentTests {
     }
 
     @Test func everyMacOS26IsSupported() {
-        for version in ["26.5", "26.7.2", "26.7.5", "26"] { #expect(make(.macOS, version).isSupported) }
-        for version in ["27.3", "15.5", nil] { #expect(!make(.macOS, version).isSupported) }
+        for version in ["26.5", "26.7.2", "26.7.5", "26"] { #expect(make(.macOS, version).isOne(of: ["26"])) }
+        for version in ["27.3", "15.5", nil] { #expect(!make(.macOS, version).isOne(of: ["26"])) }
     }
 
     @Test func kitBelongsToTheSameBuild() {
@@ -475,14 +476,15 @@ struct InstallGuideTests {
     """
 
     @Test func readsAppleList() {
-        let releases = MacOSRelease.parse(answer)
+        let releases = MacOSRelease.parse(answer, ["26"])
+        #expect(MacOSRelease.parse(answer, ["26", "27"]).map(\.build) == ["26C91", "25G450", "25G332"])
         #expect(releases.map(\.build) == ["25G450", "25G332"])
         #expect(releases.first?.bytes == Int64(17_958_692 * 1024))
-        #expect(MacOSRelease.parse("nothing").isEmpty)
+        #expect(MacOSRelease.parse("nothing", ["26"]).isEmpty)
     }
 
     private func guide(_ kind: ComponentKind, macOS: Component? = nil, xcode: Component? = nil, hasHomebrew: Bool = true) -> InstallGuide {
-        .guide(for: kind, xcode: xcode, macOS: macOS, release: MacOSRelease.parse(answer).last, needs: BuildNeeds(list: list, board: pi5, values: [:]), hasHomebrew: hasHomebrew)
+        .guide(for: kind, xcode: xcode, macOS: macOS, release: MacOSRelease.parse(answer, ["26"]).last, needs: BuildNeeds(list: list, board: pi5, values: [:]), hasHomebrew: hasHomebrew)
     }
 
     @Test func commandsAndPages() {

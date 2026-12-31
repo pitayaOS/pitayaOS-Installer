@@ -31,6 +31,19 @@
       "lowersProtection": "You can turn on FileVault. But the board has no Secure Enclave, and the key lies on the drive as well, so nobody can promise that it protects your data as on a Mac."
     },
     {
+      "id": "registers",
+      "title": "Sealed Registers",
+      "detail": "macOS 27 asks for them; a Raspberry Pi has none",
+      "needed": "always",
+      "builds": [
+        "NoSealedRegisters"
+      ],
+      "lowersProtection": "macOS 27 wants to note in sealed registers which parts of the system it has started. A Raspberry Pi has none, so this driver tells it that nothing is sealed. Nobody can prove later from them what was started.",
+      "macOS": {
+        "from": "27"
+      }
+    },
+    {
       "id": "sensors",
       "title": "Sensors",
       "detail": "Temperature and fan for macOS and apps",

@@ -285,7 +285,7 @@ nonisolated private extension Data {
 }
 
 /// Recovery as it lies in the package: a patch for an older one that replaces all of it. So it needs no older one.
-/// A head of 60 bytes, then Apple's pbzx: pieces of 1 MiB, each compressed by itself.
+/// A head of 60 bytes, then Apple's pbzx, or pbzm since macOS 27: pieces of 1 MiB, each compressed by itself.
 nonisolated struct ReplacementPatch: Sendable {
     private struct Piece: Sendable {
         let place: Int64
@@ -298,12 +298,16 @@ nonisolated struct ReplacementPatch: Sendable {
     /// All pieces have this size, but for the last.
     private let pieceSize: Int
     private let pieces: [Piece]
+    private let method: compression_algorithm
+
+    /// Up to macOS 26, and from 27 on. Only macOS 27 can unpack the second.
+    private static let methods = [Data("pbzx".utf8): COMPRESSION_LZMA, Data("pbzm".utf8): COMPRESSION_LZRAVEN]
 
     init(file: PlacedFile, range: Range<Int64>) throws {
         guard range.count >= 72 else { throw ZipArchive.damaged }
         let head = try file.read(at: range.lowerBound, count: 72)
         guard head.prefix(8) == Data("BXDIFF50".utf8), head.read(UInt64.self, at: 8) == 0, let size = head.checked(UInt64.self, at: 16), size > 512, head.read(UInt64.self, at: 24) == 0, head.checked(UInt64.self, at: 32) == range.count - 60,
-              head[60..<64] == Data("pbzx".utf8), let pieceSize = head.checked(UInt64.self, at: 64, bigEndian: true), (1...64 << 20).contains(pieceSize) else {
+              let method = Self.methods[Data(head[60..<64])], let pieceSize = head.checked(UInt64.self, at: 64, bigEndian: true), (1...64 << 20).contains(pieceSize) else {
             throw InstallerPackage.Failure(errorDescription: "Recovery lies in Apple’s installation package in a way that this app doesn’t know.")
         }
         var pieces: [Piece] = [], at = range.lowerBound + 72, left = size
@@ -318,12 +322,14 @@ nonisolated struct ReplacementPatch: Sendable {
             left -= min(pieceSize, left)
         }
         guard at == range.upperBound else { throw ZipArchive.damaged }
+        guard method != COMPRESSION_LZRAVEN || ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 else { throw InstallerPackage.Failure(errorDescription: "Only a Mac with macOS 27 or later can unpack this macOS.") }
+        self.method = method
         (self.file, self.size, sha1, self.pieceSize, self.pieces) = (file, Int64(size), Data(head[40..<60]), pieceSize, pieces)
     }
 
     private func contents(of piece: Piece) throws -> Data {
         let data = try file.read(at: piece.place, count: piece.stored)
-        return piece.stored == piece.size ? data : try data.decoded(COMPRESSION_LZMA, size: piece.size)
+        return piece.stored == piece.size ? data : try data.decoded(method, size: piece.size)
     }
 
     /// Some bytes of Apple's disk image, without the rest of it.

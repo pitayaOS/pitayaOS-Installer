@@ -4,7 +4,7 @@ import Observation
 
 nonisolated enum InstallerStep: String, CaseIterable, Sendable {
     /// The options come before the components: what the Mac needs for the build depends on them.
-    case welcome, board, options, components, destination, imageSettings, summary, building, finished
+    case welcome, board, macOS, options, components, destination, imageSettings, summary, building, finished
 }
 
 @Observable
@@ -56,12 +56,43 @@ final class InstallerModel {
     var board: Board? { distribution?.board(boardID, with: (list ?? distribution?.list(for: nil, on: shownBoard))?.list.build).flatMap { $0.isAvailable ? $0 : nil } }
     private var shownBoard: Board? { boards.first { $0.id == boardID } }
 
+    // macOS
+    /// Which macOS the installer installs. Nil as long as nobody was asked: with only one there is no question.
+    private(set) var macOSBuild: String?
+    /// Those that the lists have for the board, the oldest first.
+    var systems: [MacOSFile] { (distribution?.macOS ?? []).filter { shownBoard?.builds.contains($0.build) == true }.reversed() }
+    var system: MacOSFile? { systems.first { $0.build == macOSBuild } }
+    var macVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+
+    /// Why this macOS can't be chosen on this Mac, in two short lines.
+    func problem(of system: MacOSFile) -> [String]? {
+        // Apple packs macOS 27 in a way that no older macOS can unpack: ReplacementPatch
+        guard let needed = Int(system.version.majorVersion), needed >= 27, macVersion < 27 else { return nil }
+        return ["Needs macOS 27", "on this Mac"]
+    }
+    func status(of system: MacOSFile) -> TestStatus? { distribution?.board(boardID, with: system.build)?.status }
+    func isAvailable(_ system: MacOSFile) -> Bool { problem(of: system) == nil && distribution?.board(boardID, with: system.build)?.isAvailable == true }
+
+    func select(_ system: MacOSFile) {
+        guard isAvailable(system), system.build != macOSBuild else { return }
+        let before = board
+        macOSBuild = system.build
+        // The installer and the kit of the other macOS are of no use now
+        chosenByHand.subtract([.macOS, .kernelDebugKit])
+        accept(found.values.flatMap(\.self) + others, asBefore: before)
+    }
+
+    /// The versions that are asked for on the page of the components.
+    var majors: Set<String> { system.map { [$0.version.majorVersion] } ?? Set((distribution?.macOS ?? []).map(\.version.majorVersion)) }
+
     // Components
     private(set) var found: [ComponentKind: [Component]] = [:]
     private(set) var hasSearched = false
     private(set) var selectedComponents: [ComponentKind: Component] = [:]
     private var chosenByHand: Set<ComponentKind> = []
     private var addedByHand: [Component] = []
+    /// What was found for another macOS than the selected one.
+    private var others: [Component] = []
     /// The disks with the selected components: erasing one of them would take away what the build needs.
     private var componentDisks: Set<String> = []
 
@@ -171,7 +202,11 @@ final class InstallerModel {
     }
 
     /// The list for the selected macOS.
-    var list: (list: MacOSFile, isExact: Bool)? { distribution?.list(for: selectedComponents[.macOS], on: shownBoard) }
+    var list: (list: MacOSFile, isExact: Bool)? {
+        guard let system else { return distribution?.list(for: selectedComponents[.macOS], on: shownBoard) }
+        guard let chosen = selectedComponents[.macOS], chosen.build != system.build else { return (system, true) }
+        return chosen.isOne(of: majors) ? (system, false) : nil
+    }
 
     var needs: BuildNeeds {
         // Without a list for the chosen macOS the page still has to say what is needed: another macOS is chosen there
@@ -188,9 +223,12 @@ final class InstallerModel {
     }
 
     /// Takes the result of a search. What the user chose stays, as long as it is there; everything else follows the search.
-    func accept(_ components: [Component]) {
-        let before = board
+    func accept(_ components: [Component]) { accept(components, asBefore: board) }
+
+    private func accept(_ components: [Component], asBefore before: Board?) {
         defer { forgetOptions(of: before) }
+        others = system == nil ? [] : components.filter { !$0.isOne(of: majors) }
+        let components = system == nil ? components : components.filter { $0.isOne(of: majors) }
         addedByHand.removeAll { !FileManager.default.fileExists(atPath: $0.url.path) }
         for kind in ComponentKind.allCases {
             let searched = components.filter { $0.kind == kind }
@@ -207,8 +245,8 @@ final class InstallerModel {
 
     /// One that there is a list for, else the newest that is supported, else the newest. The finder sorts them.
     private func best(of components: [Component]) -> Component? {
-        let listed = shownBoard?.builds ?? Set(distribution?.macOS.map(\.build) ?? [])
-        return components.first { $0.kind == .macOS && listed.contains($0.build ?? "") } ?? components.first(where: \.isSupported) ?? components.first
+        let listed = system.map { [$0.build] } ?? shownBoard?.builds ?? Set(distribution?.macOS.map(\.build) ?? [])
+        return components.first { $0.kind == .macOS && listed.contains($0.build ?? "") } ?? components.first { $0.isOne(of: majors) } ?? components.first
     }
 
     /// Selects the Kernel Debug Kit for the selected macOS, unless the user chose one. Where several could be right, the one closest to it.
@@ -254,7 +292,8 @@ final class InstallerModel {
 
     var componentWarning: String? {
         guard let macOS = selectedComponents[.macOS] else { return nil }
-        if !macOS.isSupported, list?.isExact != true { return "pitayaOS can be built for macOS \(SupportedMacOS.major), not for \(macOS.title)." }
+        if let system, !macOS.isOne(of: majors) { return "\(macOS.title) isn’t the macOS that you selected. Choose an installer of macOS \(system.version)." }
+        if !macOS.isOne(of: majors), list?.isExact != true { return "pitayaOS can be built for macOS \(majors.sorted().formatted(.list(type: .or))), not for \(macOS.title)." }
         if let kit = selectedComponents[.kernelDebugKit], !kit.matches(macOS) { return "\(kit.title) isn’t for the build of the selected macOS. Its drivers may not load." }
         if list == nil, let shownBoard { return "\(shownBoard.name) doesn’t go with \(macOS.title) yet. Choose another macOS." }
         if let list, !list.isExact { return "pitayaOS isn’t made for \(macOS.title) yet. The versions for macOS \(list.list.version) are used." }
@@ -264,7 +303,7 @@ final class InstallerModel {
     /// Whether the warning is about this component.
     func hasWarning(_ kind: ComponentKind) -> Bool {
         guard componentWarning != nil, let macOS = selectedComponents[.macOS] else { return false }
-        let isKit = (macOS.isSupported || list?.isExact == true) && selectedComponents[.kernelDebugKit].map { !$0.matches(macOS) } == true
+        let isKit = (macOS.isOne(of: majors) || list?.isExact == true) && selectedComponents[.kernelDebugKit].map { !$0.matches(macOS) } == true
         return kind == (isKit ? .kernelDebugKit : .macOS)
     }
 
@@ -313,6 +352,7 @@ final class InstallerModel {
         switch step {
         case .welcome: distribution != nil && !isAskingForLists
         case .board: board != nil
+        case .macOS: system.map(isAvailable) ?? false
         case .options: board.map { board in board.options.allSatisfy { $0.problem(with: $0.value(in: optionValues, of: board)) == nil } } ?? false
         case .components: hasComponents
         case .destination: destination == .images || selectedDrive != nil
@@ -328,7 +368,7 @@ final class InstallerModel {
 
     /// The pages in their order. The settings of the images belong only to images.
     private var steps: [InstallerStep] {
-        InstallerStep.allCases.filter { $0 != .imageSettings || destination == .images }
+        InstallerStep.allCases.filter { ($0 != .imageSettings || destination == .images) && ($0 != .macOS || systems.count > 1) }
     }
 
     func goForward() {
@@ -449,6 +489,10 @@ final class InstallerModel {
     func jump(to step: InstallerStep) async {
         boardID = boards.first(where: \.isAvailable)?.id
         if UserDefaults.standard.bool(forKey: "InstallerNoWireless") { optionValues["wireless"] = .toggle(false) }
+        // A page for macOS as on a Mac with 26: -InstallerMac 26, and with one chosen: -InstallerMacOS 25G450
+        if case let version = UserDefaults.standard.integer(forKey: "InstallerMac"), version > 0 { macVersion = version }
+        if let system = systems.first(where: { $0.build == UserDefaults.standard.string(forKey: "InstallerMacOS") }) { select(system) }
+        if macOSBuild == nil, step != .board, step != .macOS, systems.count > 1, let first = systems.first(where: isAvailable) { select(first) }
         await findComponents()
         let drive = UserDefaults.standard.bool(forKey: "InstallerDrive") ? monitor.drives.first { problem(of: $0) == nil } : nil
         destination = drive.map { .drive($0.id) } ?? .images

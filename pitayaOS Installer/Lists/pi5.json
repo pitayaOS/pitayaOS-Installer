@@ -5,7 +5,7 @@
     "common.json",
     "chips/bcm2712.json"
   ],
-  "tested": "Installed from the beginning on December 30, 2026, on a board with the BCM2712 of stepping D0, 8 GB of memory, an NVMe drive at PCI Express generation 2, a monitor at the first HDMI port, a network cable, and a W25Q128 flash chip for the startup settings. With these settings in a partition of the drive, this version has not been installed yet. On stepping C1 its kernel and boot loader have started macOS 26.5; nobody has installed this version there. Stepping C0, 4 GB or 16 GB of memory, and macOS on an SD card are not tested.",
+  "tested": "macOS 27.3.1 was installed on December 31, 2026, on a board with the BCM2712 of stepping D0, 8 GB of memory, an NVMe drive, a monitor, a network cable, and the startup settings in a partition of the drive. Some of its parts were exchanged afterwards for the ones named here. macOS 26.7.5 was installed from the beginning on December 30, 2026, on a board with the BCM2712 of stepping D0, 8 GB of memory, an NVMe drive at PCI Express generation 2, a monitor at the first HDMI port, a network cable, and a W25Q128 flash chip for the startup settings. With these settings in a partition of the drive, 26.7.5 has not been installed yet. On stepping C1 its kernel and boot loader have started macOS 26.5; nobody has installed this version there. Stepping C0, 4 GB or 16 GB of memory, and macOS on an SD card are not tested.",
   "components": [
     {
       "id": "deviceTree",

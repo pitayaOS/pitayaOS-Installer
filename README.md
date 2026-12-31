@@ -1,6 +1,6 @@
 # pitayaOS Installer
 
-A Mac app that makes an installer for macOS on a Raspberry Pi 5. You choose the board, its options and the drive; the app downloads the sources of pitayaOS, builds them on your Mac and puts everything onto one drive or into one disk image.
+A Mac app that makes an installer for macOS on a Raspberry Pi 5. You choose the board, the macOS, its options and the drive; the app downloads the sources of pitayaOS, builds them on your Mac and puts everything onto one drive or into one disk image.
 
 To build the app and open it, paste this line into Terminal:
 
@@ -13,7 +13,7 @@ git clone https://github.com/pitayaOS/pitayaOS-Installer.git && cd pitayaOS-Inst
   <img src="Documents/app-light.png" width="560" alt="The app asks where the installer should be written: to the drive in a Raspberry Pi over USB-C, to a drive on this Mac, or into a disk image">
 </picture>
 
-**There is no release yet.** The app builds a draft of release 0.1 with macOS 26.7.5. On December 30, 2026, an earlier build of this app installed it over USB-C on a Raspberry Pi 5 with 8 GB of memory, with macOS's settings on a W25Q128 flash chip. With them in a partition of the drive, which is the default, nobody has installed it yet. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
+**There is no release yet.** The app builds a draft of release 0.1, with macOS 27.3.1 or 26.7.5. Both have been installed on a Raspberry Pi 5 with 8 GB of memory, from earlier builds of the app: 26.7.5 on December 30, 2026, with macOS's settings on a W25Q128 flash chip, and 27.3.1 on December 31, with the settings in a partition of the drive, which is the default. Some parts of 27.3.1 were exchanged after that. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
 
 On the Raspberry Pi, which starts macOS Recovery from it:
 
@@ -25,8 +25,8 @@ On the Raspberry Pi, which starts macOS Recovery from it:
 
 ## What you need
 
-- a Mac with Apple silicon, macOS 26.6 or later (tried only with 27.3.1) and about 60 GB of free space; Xcode 27.3 or later with its Metal toolchain, and [Homebrew](https://brew.sh)
-- from Apple: the installer of macOS 26.7.5 (25G450), and the Kernel Debug Kit for exactly this build, for which you need an Apple Account
+- a Mac with Apple silicon and about 60 GB of free space; macOS 26.6 or later for macOS 26.7.5, and macOS 27 for 27.3.1, as only that can unpack its Recovery (tried only with 27.3.1); Xcode 27.3 or later with its Metal toolchain, and [Homebrew](https://brew.sh)
+- from Apple: the installer of the macOS that you choose, 27.3.1 (26C91) or 26.7.5 (25G450), and the Kernel Debug Kit for exactly this build, for which you need an Apple Account
 - a Raspberry Pi 5 with at least 4 GB of memory, a working fan or cooler and an NVMe drive of at least 120 GB, and a network cable with access to the internet: Apple's servers approve each installation. Your Mac writes the drive in the Raspberry Pi itself, over a USB-C cable, or in a USB adapter; or the app saves an image that you write yourself
 
 The app looks for Apple's files and the tools on your Mac, says what is missing and shows how to get it. For the line above, Xcode alone is enough; you can also open `pitayaOS Installer.xcodeproj` in Xcode and run it. Neither needs a developer team.

@@ -14,6 +14,8 @@ nonisolated struct SetupPackage: Sendable {
     let model: String
     /// Only if the film decoder's kexts are in the collection: without them the helper ends at once, and macOS starts it again every second, for ever.
     let filmHelper: FilmHelper?
+    /// Only for the versions of macOS whose lists have it: 27.
+    var shaderHelper: ShaderHelper?
     /// Programs for Terminal, such as raspi-config, with their helpers and licences.
     var commands: Commands?
     /// What the user has chosen for the new macOS, and the script that sets it.
@@ -68,6 +70,11 @@ nonisolated struct SetupPackage: Sendable {
             files[FilmHelper.place] = .file(try Data(contentsOf: filmHelper.program), isProgram: true)
             files[FilmHelper.launchdPlace] = .file(try Data(contentsOf: filmHelper.launchdFile), isProgram: false)
         }
+        if let shaderHelper {
+            try shaderHelper.check()
+            files[ShaderHelper.place] = .file(try Data(contentsOf: shaderHelper.program), isProgram: true)
+            files[ShaderHelper.launchdPlace] = .file(try Data(contentsOf: shaderHelper.launchdFile), isProgram: false)
+        }
         let commands = try self.commands.map(Self.read) ?? [:]
         for (path, entry) in commands { files[path] = entry }
         if !firstSettings.isEmpty {
@@ -98,6 +105,7 @@ nonisolated struct SetupPackage: Sendable {
                      ["folder", "/Applications/\(settingsApp.lastPathComponent)"]]
         // launchd's file behind the program that it names
         if filmHelper != nil { lines += [["file", "/\(FilmHelper.place)", "755"], ["file", "/\(FilmHelper.launchdPlace)", "644"]] }
+        if shaderHelper != nil { lines += [["file", "/\(ShaderHelper.place)", "755"], ["file", "/\(ShaderHelper.launchdPlace)", "644"]] }
         // The helpers first: a command that is there finds its own
         lines += commands.keys.sorted { ($0.hasPrefix("\(Commands.place)bin/") ? 1 : 0, $0) < ($1.hasPrefix("\(Commands.place)bin/") ? 1 : 0, $1) }.map { path in
             ["file", "/\(path)", commands[path]?.isProgram == true ? "755" : "644"]

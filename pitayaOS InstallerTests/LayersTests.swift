@@ -14,6 +14,11 @@ struct LayersTests {
         init() throws {
             func read(_ name: String) throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: Distribution.bundled.appending(path: name))) as? [String: Any]) }
             (release, macOS, common, chip, board) = (try read("release.json"), try read("25G450.json"), try read("common.json"), try read("bcm2712.json"), try read("pi5.json"))
+            // Only 26, so that a test can set another one beside it: `add27`
+            release["macOS"] = (release["macOS"] as! [Object]).filter { $0["build"] as? String == "25G450" }
+            release["boards"] = (release["boards"] as! [Object]).map { board in var board = board; if board["macOS"] != nil { board["macOS"] = (board["macOS"] as! Object).filter { $0.key == "25G450" } }; return board }
+            common["components"] = (common["components"] as! [Object]).filter { ($0["macOS"] as? Object)?["from"] == nil }
+            chip["components"] = (chip["components"] as! [Object]).filter { ($0["macOS"] as? Object)?["from"] == nil }
         }
 
         func sum<Result>(_ work: (ListsSum, URL) throws -> Result) throws -> Result {
@@ -29,9 +34,12 @@ struct LayersTests {
         var problems: [String] { get throws { try sum { sum, _ in ListsCheck.problems(in: sum) } } }
 
         /// macOS 27 beside 26, and a part of ours that only 27 has.
-        mutating func add27(from: String = "27", project: Bool = true) {
+        mutating func add27(from: String = "27", project: Bool = true, clocks: String = "macOS") {
             var other = macOS
             (other["version"], other["build"]) = ("27.0", "26A100")
+            var groups = other["appleKexts"] as! [String: Object]
+            for (id, group) in [("com.apple.iokit.IOTimeSyncFamily", clocks), ("com.apple.plugin.IOgPTPPlugin", clocks)] { for name in groups.keys { groups[name]!["identifiers"] = (groups[name]!["identifiers"] as! [String]).filter { $0 != id } + (name == group ? [id] : []) } }
+            other["appleKexts"] = groups
             if project { other["projects"] = (macOS["projects"] as! [Any]) + [["name": "PitayaNew", "url": "https://github.com/pitayaOS/PitayaNew.git", "commit": String(repeating: "a", count: 40), "builds": ["PitayaNew"], "steps": ["Tools/build.sh"], "products": ["PitayaNew": "build/PitayaNew.kext"]] as Object] }
             more["macOS/26A100.json"] = other
             release["macOS"] = (release["macOS"] as! [Any]) + [["version": "27.0", "build": "26A100", "file": "macOS/26A100.json"]]
@@ -50,11 +58,11 @@ struct LayersTests {
     @Test func ownListsFitTogether() throws {
         let same = try Files().problems
         #expect(ListsCheck.problems(in: Distribution.bundled) == [] && same == [])
-        let sum = ListsSum(Distribution.bundled), board = try #require(sum.sums.first)
-        #expect(sum.sums.count == 1 && board.components.count == 19 && board.options.map { $0["id"].text } == ["usb", "video", "wireless", "card", "header", "nvram", "console", "verbose"])
+        let sum = ListsSum(Distribution.bundled), old = try Files().sum { sum, _ in sum }, board = try #require(old.sums.first)
+        #expect(sum.sums.count == 2 && old.sums.count == 1 && board.components.count == 19 && board.options.map { $0["id"].text } == ["usb", "video", "wireless", "card", "header", "nvram", "console", "verbose"])
         // A part that the board and the chip both name is there once
         #expect(board.components.filter { $0["builds"].strings.contains("BroadcomBCM2712GPIO") }.count == 2)
-        let distribution = try Distribution.load(from: Distribution.bundled), pi5 = try #require(distribution.board("pi5", with: "25G450")), needs = BuildNeeds(list: distribution.macOS[0], board: pi5, values: [:])
+        let distribution = try Distribution.load(from: Distribution.bundled), pi5 = try #require(distribution.board("pi5", with: "25G450")), needs = BuildNeeds(list: try #require(distribution.macOS.first { $0.build == "25G450" }), board: pi5, values: [:])
         #expect(needs.projects.count { $0.builds.contains("BroadcomBCM2712GPIO") } == 1 && pi5.boardFirmware?.files.count == 5 && pi5.status == .experimental)
     }
 
@@ -79,6 +87,40 @@ struct LayersTests {
         try gap.sum { _, folder in #expect(throws: Distribution.Problem.self) { try Distribution.load(from: folder) } }
         var lost = try Files(); lost.add27(from: "28")
         #expect(try lost.problems.contains { $0.contains("PitayaNew is built, and no board has a use for it") })
+    }
+
+    /// With two macOS for a board the person is asked, and only on a Mac that can make it. With one there is no such page.
+    @Test @MainActor func macOSIsAsked() throws {
+        func component(_ kind: ComponentKind, _ version: String, _ build: String) -> Component { Component(kind: kind, url: URL(filePath: "/x/\(kind)-\(build)"), name: "", version: version, build: build, macOSVersion: version) }
+        let all = [component(.macOS, "27.0", "26A100"), component(.macOS, "26.7.5", "25G450"), component(.kernelDebugKit, "27.0", "26A100"), component(.kernelDebugKit, "26.7.5", "25G450")]
+        try Files().sum { _, folder in
+            let one = InstallerModel(engine: SimulatedBuildEngine(), lists: folder)
+            one.boardID = "pi5"; one.goForward(); one.goForward()
+            #expect(one.step == .options && one.systems.map(\.build) == ["25G450"] && one.system == nil && one.majors == ["26"])
+        }
+
+        var files = try Files(); files.add27()
+        var boards = files.release["boards"] as! [Object]; boards[0]["macOS"] = ["25G450": "experimental", "26A100": "experimental"]; files.release["boards"] = boards
+        try files.sum { _, folder in
+            let model = InstallerModel(engine: SimulatedBuildEngine(), lists: folder)
+            model.macVersion = 26
+            model.goForward(); model.boardID = "pi5"; model.accept(all); model.goForward()
+            #expect(model.step == .macOS && model.systems.map(\.version) == ["26.7.5", "27.0"] && !model.canContinue, "nobody has decided it yet")
+            let (old, new) = (model.systems[0], model.systems[1])
+            model.select(new)
+            #expect(model.system == nil && model.problem(of: new) != nil && model.problem(of: old) == nil, "a Mac with macOS 26 can’t unpack 27")
+            model.macVersion = 27
+            for (system, other) in [(new, old), (old, new), (new, old)] {
+                model.select(system)
+                #expect(model.canContinue && model.system?.build == system.build && model.list?.list.build == system.build && model.list?.isExact == true && model.componentWarning == nil)
+                #expect(model.found[.macOS]?.map(\.build) == [system.build] && model.selectedComponents[.kernelDebugKit]?.build == system.build && model.found[.kernelDebugKit]?.contains { $0.build == other.build } == false)
+                #expect(model.board?.parts(with: [:]).contains("PitayaNew") == (system.build == "26A100"))
+            }
+            // Without its installer the page of the components still asks for the right one
+            model.accept([all[1], all[3]])
+            #expect(model.system?.build == "26A100" && model.list?.list.build == "26A100" && model.missingComponents.contains(.macOS))
+            model.goForward(); #expect(model.step == .options); model.goBack(); #expect(model.step == .macOS)
+        }
     }
 
     /// A second macOS that nobody has tried on a board takes nothing away from it, and one that only another board goes with isn't chosen for this one.
@@ -140,6 +182,15 @@ struct LayersTests {
         #expect(try isNoticed { var firmware = $0.chip["boardFirmware"] as! Object; firmware["files"] = [(firmware["files"] as! [Any])[0]]; $0.chip["boardFirmware"] = firmware })
     }
 
+    /// Seen on a Raspberry Pi without Wi-Fi: 27's WindowServer waits for them, and the screen stays dark.
+    @Test func the27thNeedsItsClocksForEverybody() throws {
+        for (group, isRight) in [("macOS", true), ("wireless", false), ("everyday", false), ("", false)] {
+            var files = try Files(); files.add27(clocks: group)
+            #expect(try files.problems.contains { $0.contains("WindowServer would wait") } == !isRight, "\(group)")
+        }
+        #expect(try !Files().problems.contains { $0.contains("WindowServer") }, "26 draws without them")
+    }
+
     @Test func rangesCountInNumbers() throws {
         #expect(ListsSum.numbers("26.10")!.lexicographicallyPrecedes(ListsSum.numbers("26.9")!) == false && ListsSum.numbers("27.0") == ListsSum.numbers("27") && ListsSum.numbers("27 or so") == nil && ListsSum.numbers("") == nil)
         for (range, says) in [(["from": "27 or so"], "range of macOS is none"), ([:], "range of macOS is none"), (["from": "28", "before": "27"], "range of macOS is empty")] {
@@ -191,7 +242,7 @@ struct LayersTests {
         try files.sum { sum, folder in
             #expect(ListsCheck.problems(in: sum) == [], "nobody can judge a sentence")
             for (place, count) in [(folder, 3), (Distribution.bundled, 2)] {
-                let distribution = try Distribution.load(from: place), board = try #require(distribution.board("pi5", with: "25G450")), list = distribution.macOS[0]
+                let distribution = try Distribution.load(from: place), board = try #require(distribution.board("pi5", with: "25G450")), list = try #require(distribution.macOS.first { $0.build == "25G450" })
                 let plan = BuildPlan(board: board, values: [:], components: [:], needs: BuildNeeds(list: list, board: board, values: [:]), sources: { _ in .release }, release: "0", isListedMacOS: true, runsAnyProgram: false, destination: .images(ImageSettings()))
                 #expect(plan.weaknesses.count == count && plan.weaknesses[0].hasPrefix("You can turn on FileVault") && plan.weaknesses[1].contains("not signed by Apple"))
             }

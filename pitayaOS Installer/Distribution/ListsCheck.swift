@@ -26,6 +26,7 @@ nonisolated enum ListsCheck {
 
     /// Apple's own guards. Without one of them macOS would let through what a Mac stops, and no option says so.
     private static let guards: Set = ["com.apple.driver.AppleMobileFileIntegrity", "com.apple.kext.CoreTrust", "com.apple.security.sandbox", "com.apple.security.quarantine", "com.apple.AppleSystemPolicy", "com.apple.iokit.EndpointSecurity"]
+    private static let clocks: Set = ["com.apple.iokit.IOTimeSyncFamily", "com.apple.plugin.IOgPTPPlugin"]
     /// What these starts can't do without.
     private static let words: [String: Set<String>] = [
         "recovery": ["amfi_get_out_of_my_way=1", "amfi_allow_any_signature=1", "-wdt-no-iokit", "wdt=-1"], "update": ["amfi_get_out_of_my_way=1", "amfi_allow_any_signature=1", "-wdt-no-iokit", "wdt=-1", "-restore", "rd=md0"],
@@ -78,6 +79,8 @@ nonisolated enum ListsCheck {
 
             let groups = data["appleKexts"].object, general = groups.values.filter { !$0.has("with") && !$0.has("only") && !$0.has("status") || $0["status"].text == "tested" && !$0.has("with") && !$0.has("only") }
             if !guards.isSubset(of: general.flatMap { $0["identifiers"].strings }) || groups.values.flatMap({ $0["leaveOut"].list }).contains(where: { guards.contains($0["identifier"].text) }) { wrong.append("\(name): one of Apple’s own guards is missing among the kexts.") }
+            // From macOS 27 on, WindowServer asks a service that waits for these without a limit. Without them, whatever is chosen, the screen stays dark
+            if let major = ListsSum.numbers(data["version"].text)?.first, major >= 27, !clocks.isSubset(of: general.flatMap { $0["identifiers"].strings }) { wrong.append("\(name): WindowServer would wait for ever without \(clocks.sorted().formatted()) for every start.") }
             if groups.values.contains(where: { $0["status"].text == "planned" }) { wrong.append("\(name): a group of Apple’s kexts is only planned.") }
             if !groups.values.contains(where: { !$0.has("with") && !$0.has("only") && !$0["identifiers"].list.isEmpty }) { wrong.append("\(name): no kexts of Apple’s for every start.") }
             for (which, group) in groups.sorted(by: { $0.key < $1.key }) {

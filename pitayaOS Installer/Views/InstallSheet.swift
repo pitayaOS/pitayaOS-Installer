@@ -68,7 +68,7 @@ struct InstallSheet: View {
         .frame(width: 460)
         .task {
             guard kind == .macOS else { return }
-            releases = await MacOSRelease.available()
+            releases = await MacOSRelease.available(model.majors)
             release = releases.flatMap { list in list.first(where: hasKit) ?? list.first }
             isLoading = false
         }
@@ -93,7 +93,7 @@ struct InstallSheet: View {
                     .font(.system(size: 11)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         } else {
-            Text("Apple’s server didn’t answer, or offers no macOS \(SupportedMacOS.major). Check the internet connection, then close this and click Get… again.").fixedSize(horizontal: false, vertical: true)
+            Text("Apple’s server didn’t answer, or offers no macOS \(model.majors.sorted().formatted(.list(type: .or))). Check the internet connection, then close this and click Get… again.").fixedSize(horizontal: false, vertical: true)
         }
     }
 }

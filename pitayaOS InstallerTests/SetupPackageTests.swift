@@ -52,8 +52,8 @@ nonisolated private struct Fixture {
 
     func run(_ arguments: [String]) async throws { try await Command(arguments: arguments, folder: folder, environment: Self.environment, log: log).run() }
 
-    func package(name: String = "V3D 1, test", helper: FilmHelper? = nil, commands: SetupPackage.Commands? = nil, model: String = "RaspberryPi5,1") -> SetupPackage {
-        SetupPackage(metalBundle: bundle, settingsApp: app, model: model, filmHelper: helper, commands: commands, installScript: script, format: folder.appending(path: "FORMAT"), name: name, work: folder, log: log)
+    func package(name: String = "V3D 1, test", helper: FilmHelper? = nil, shaders: ShaderHelper? = nil, commands: SetupPackage.Commands? = nil, model: String = "RaspberryPi5,1") -> SetupPackage {
+        SetupPackage(metalBundle: bundle, settingsApp: app, model: model, filmHelper: helper, shaderHelper: shaders, commands: commands, installScript: script, format: folder.appending(path: "FORMAT"), name: name, work: folder, log: log)
     }
 
     func remove() { try? FileManager.default.removeItem(at: folder) }
@@ -161,6 +161,28 @@ struct SetupPackageTests {
             setting\t/Library/Preferences/.GlobalPreferences.plist\tCAEnableFramebufferCompression\tbool\tfalse
 
             """)
+    }
+
+    /// Without it the setup of macOS 27 ends with an error.
+    @Test func whatCompilesAheadComesWithItsLaunchdFile() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.remove() }
+        try fixture.write("int main(void) { return 0; }", "main.c")
+        try await fixture.run(["/usr/bin/xcrun", "--sdk", "macosx", "clang", "-arch", "arm64", "main.c", "-o", ShaderHelper.programName])
+        let helper = ShaderHelper(program: fixture.folder.appending(path: ShaderHelper.programName), launchdFile: fixture.folder.appending(path: ShaderHelper.launchdName))
+        func job(_ place: String, starts: Bool = true) throws { try PropertyListSerialization.data(fromPropertyList: ["Label": ShaderHelper.label, "ProgramArguments": [place], "RunAtLoad": starts] as [String: Any], format: .xml, options: 0).write(to: helper.launchdFile) }
+        try job("/usr/bin/true")
+        #expect(throws: ShaderHelper.Failure.self) { try helper.check() }
+        try job("/\(ShaderHelper.place)", starts: false)
+        #expect(throws: ShaderHelper.Failure.self) { try helper.check() }
+        try job("/\(ShaderHelper.place)")
+        let file = fixture.folder.appending(path: "package.tgz")
+        try await fixture.package(shaders: helper).make().write(to: file)
+        #expect(try SetupPackage.check(Data(contentsOf: file)).contains(ShaderHelper.place))
+        let places = String(decoding: try #require(Tool.run("/usr/bin/tar", ["-xzOf", file.path, "package/PLACES"])), as: UTF8.self)
+        #expect(places.contains("file\t/\(ShaderHelper.place)\t755\nfile\t/\(ShaderHelper.launchdPlace)\t644\n"))
+        // The kernel takes it by its fingerprint, as the graphics files that it loads
+        #expect(try TrustedList.fingerprints(of: helper.program).count == 1)
     }
 
     @Test func readyProgramsAreCounted() async throws {

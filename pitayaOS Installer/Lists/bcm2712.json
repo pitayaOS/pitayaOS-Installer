@@ -85,6 +85,19 @@
       ]
     },
     {
+      "id": "aheadOfSetup",
+      "title": "Graphics for Setup",
+      "detail": "Prepares the lettering at the end of macOS’s setup",
+      "needed": "always",
+      "builds": [
+        "BroadcomV3D71Ahead",
+        "BroadcomV3D71AheadJob"
+      ],
+      "macOS": {
+        "from": "27"
+      }
+    },
+    {
       "id": "video",
       "title": "H.265 Video",
       "detail": "The chip's decoder for H.265",
