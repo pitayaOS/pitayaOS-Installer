@@ -1,0 +1,54 @@
+{
+  "schema": 2,
+  "name": "pitayaOS",
+  "release": "0.1",
+  "status": "draft",
+  "macOS": [
+    {
+      "version": "26.5",
+      "build": "25F71",
+      "file": "macOS/25F71.json"
+    }
+  ],
+  "boards": [
+    {
+      "manufacturer": "raspberrypi",
+      "id": "pi5",
+      "name": "Raspberry Pi 5",
+      "identifier": "RaspberryPi5,1",
+      "file": "boards/raspberrypi/pi5.json",
+      "picture": "raspberrypi/pi5/pi5.png",
+      "macOS": {
+        "25F71": "tested"
+      }
+    },
+    {
+      "manufacturer": "raspberrypi",
+      "id": "cm5",
+      "name": "Compute Module 5",
+      "identifier": "RaspberryPi5,2",
+      "picture": "raspberrypi/cm5/cm5.png"
+    },
+    {
+      "manufacturer": "raspberrypi",
+      "id": "pi500",
+      "name": "Raspberry Pi 500",
+      "identifier": "RaspberryPi5,3",
+      "picture": "raspberrypi/pi500/pi500.png"
+    },
+    {
+      "manufacturer": "raspberrypi",
+      "id": "pi500plus",
+      "name": "Raspberry Pi 500+",
+      "identifier": "RaspberryPi5,4",
+      "picture": "raspberrypi/pi500plus/pi500plus.png"
+    },
+    {
+      "manufacturer": "raspberrypi",
+      "id": "cm5lite",
+      "name": "Compute Module 5 Lite",
+      "identifier": "RaspberryPi5,5",
+      "picture": "raspberrypi/cm5/cm5.png"
+    }
+  ]
+}

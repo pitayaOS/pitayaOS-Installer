@@ -1,0 +1,56 @@
+{
+  "components": [
+    {
+      "id": "memoryDisk",
+      "title": "Recovery",
+      "detail": "Runs Recovery from memory",
+      "needed": "always",
+      "only": "recovery",
+      "builds": [
+        "PitayaMemoryDisk"
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "macOS Settings",
+      "detail": "Kept in a partition of the drive",
+      "needed": "option",
+      "option": "nvram=partition",
+      "builds": [
+        "PitayaNOR"
+      ]
+    },
+    {
+      "id": "keys",
+      "title": "Key Store",
+      "detail": "Accounts, passwords and Apple's signature",
+      "needed": "always",
+      "builds": [
+        "PitayaSecrets"
+      ],
+      "lowersProtection": "You can turn on FileVault. But the board has no Secure Enclave, and the key lies on the drive as well, so nobody can promise that it protects your data as on a Mac."
+    },
+    {
+      "id": "sensors",
+      "title": "Sensors",
+      "detail": "Temperature and fan for macOS and apps",
+      "needed": "always",
+      "builds": [
+        "PitayaSMC"
+      ],
+      "only": "everyday"
+    },
+    {
+      "id": "setup",
+      "title": "Setup",
+      "detail": "Puts our files onto the new macOS before Apple's setup",
+      "needed": "always",
+      "builds": [
+        "PitayaSetup",
+        "PitayaSetupScript",
+        "PitayaSetupFormat"
+      ],
+      "only": "everyday"
+    }
+  ]
+}

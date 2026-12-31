@@ -1,0 +1,9 @@
+pitayaOS Installer
+Copyright 2026 Alex Garcia
+
+The Pitaya name and logo are not covered by the license. All rights to them are
+reserved. LICENSE-images.md names the files, and the license of the pictures of the
+boards.
+
+Drives/PiStarter.swift and Drives/PiPort.swift are written after rpiboot by Raspberry Pi Ltd
+(github.com/raspberrypi/usbboot), under the Apache License 2.0.

@@ -1,0 +1,43 @@
+name: Works badly on my Raspberry Pi
+description: macOS runs, and something in it is slow, wrong or missing.
+body:
+  - type: markdown
+    attributes:
+      value: "Everybody can read this. Please leave out names, addresses, serial numbers and passwords."
+  - type: textarea
+    id: what
+    attributes:
+      label: "What works badly?"
+      description: "What you did, what you see, and whether it is there again after a restart."
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: "App"
+      description: "For example: pitayaOS Installer 0.1"
+    validations:
+      required: true
+  - type: input
+    id: lists
+    attributes:
+      label: "Lists"
+      description: "The small line on the first page of the app"
+  - type: input
+    id: mac
+    attributes:
+      label: "Mac"
+      description: "Its model and version of macOS"
+  - type: input
+    id: board
+    attributes:
+      label: "Board and options"
+      description: "The board, its chip (C1 or D0) if you know it, its memory"
+  - type: input
+    id: step
+    attributes:
+      label: "Step"
+  - type: textarea
+    id: error
+    attributes:
+      label: "Error"

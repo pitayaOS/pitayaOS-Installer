@@ -1,0 +1,341 @@
+{
+  "manufacturer": "raspberrypi",
+  "id": "pi5",
+  "on": [
+    "common.json",
+    "chips/old.json"
+  ],
+  "steppings": [
+    "C1",
+    "D0"
+  ],
+  "components": [
+    {
+      "id": "kernel",
+      "title": "Kernel",
+      "detail": "XNU for the Raspberry Pi 5",
+      "needed": "always",
+      "builds": [
+        "kernel"
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Storage",
+      "detail": "PCI Express and NVMe drives",
+      "needed": "always",
+      "builds": [
+        "BroadcomBCM2712PCIe",
+        "BroadcomBCM2712NVMe",
+        "NVMeStubs"
+      ],
+      "lowersProtection": "FileVault does not protect the files on this system, whatever System Settings shows. Whoever has the drive must be expected to be able to read them."
+    },
+    {
+      "id": "watchdog",
+      "title": "Watchdog",
+      "detail": "macOS does not stay up without it",
+      "needed": "always",
+      "builds": [
+        "BroadcomBCM2712Watchdog"
+      ]
+    },
+    {
+      "id": "io",
+      "title": "USB, Ethernet and Fan",
+      "detail": "The board's RP1 chip",
+      "needed": "always",
+      "builds": [
+        "RP1",
+        "RP1XHCI",
+        "RP1Ethernet",
+        "RP1Fan"
+      ]
+    },
+    {
+      "id": "deviceTree",
+      "title": "Device Tree",
+      "detail": "Tells macOS what is on the board",
+      "needed": "always",
+      "builds": [
+        "adtc"
+      ],
+      "oneOf": {
+        "w25q128": "rpi5-spi-nvram.adt"
+      },
+      "chosenBy": "nvram",
+      "lowersProtection": "System Integrity Protection is off, and macOS accepts a system volume without Apple's seal: harmful programs could change the system itself."
+    },
+    {
+      "id": "nvramChip",
+      "title": "NVRAM Chip",
+      "detail": "Settings on a flash chip at the header",
+      "needed": "option",
+      "option": "nvram=w25q128",
+      "builds": [
+        "RP1SPI"
+      ]
+    },
+    {
+      "id": "graphics",
+      "title": "Graphics",
+      "detail": "Metal on the board's GPU",
+      "needed": "option",
+      "builds": [
+        "BroadcomV3D71",
+        "BroadcomV3D71MTLDriver",
+        "BroadcomBCM2712Mailbox",
+        "BroadcomBCM2712Clocks"
+      ],
+      "option": "graphics=on"
+    },
+    {
+      "id": "video",
+      "title": "Films",
+      "detail": "The chip's decoder for HEVC",
+      "needed": "option",
+      "option": "video=on",
+      "builds": [
+        "BroadcomBCM2712HEVC",
+        "BroadcomBCM2712IOMMU",
+        "HEVCHelper",
+        "HEVCHelperJob"
+      ],
+      "bootArguments": [
+        "hevc=decoder",
+        "iommu=decoder"
+      ],
+      "advisedBootArguments": [
+        "bcm2712-full-clocks=1"
+      ]
+    },
+    {
+      "id": "wireless",
+      "title": "Wi-Fi and Bluetooth",
+      "detail": "The board's own radio chip",
+      "needed": "option",
+      "option": "wireless=on",
+      "builds": [
+        "InfineonCYW43455",
+        "InfineonCYW43455Bluetooth",
+        "BroadcomBCM2712GPIO",
+        "BroadcomBCM2712UART"
+      ],
+      "firmware": {
+        "from": "user",
+        "path": "/lib/firmware/brcm in Raspberry Pi OS",
+        "files": [
+          "brcmfmac43455-sdio.bin",
+          "brcmfmac43455-sdio.clm_blob",
+          "brcmfmac43455-sdio.txt",
+          "BCM4345C0.hcd"
+        ],
+        "note": "Not ours to pass on. The last one is Bluetooth's."
+      }
+    },
+    {
+      "id": "header",
+      "title": "40-Pin Header",
+      "detail": "GPIO and I2C for apps",
+      "needed": "option",
+      "option": "header=on",
+      "builds": [
+        "RP1Header"
+      ]
+    },
+    {
+      "id": "utilities",
+      "title": "Pi Settings",
+      "detail": "Fan, clocks and the board's state",
+      "needed": "option",
+      "builds": [
+        "Pi Settings"
+      ],
+      "option": "utilities=on"
+    }
+  ],
+  "options": [
+    {
+      "id": "graphics",
+      "title": "Graphics",
+      "detail": "Without it macOS draws with the processor, slowly",
+      "type": "toggle",
+      "default": "on",
+      "recommended": "on"
+    },
+    {
+      "id": "video",
+      "title": "HEVC Films",
+      "detail": "A preview. H.265 is covered by patents of others",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "wireless",
+      "title": "Wi-Fi and Bluetooth",
+      "detail": "Needs the radio chip's firmware from Raspberry Pi OS",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "utilities",
+      "title": "Pi Settings",
+      "detail": "An app for the fan, the clocks and the board's state",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "header",
+      "title": "40-Pin Header",
+      "detail": "Lets apps use GPIO and I2C",
+      "type": "toggle",
+      "default": "off"
+    },
+    {
+      "id": "nvram",
+      "title": "NVRAM",
+      "detail": "Where macOS keeps its settings",
+      "type": "choice",
+      "default": "w25q128",
+      "values": [
+        {
+          "value": "w25q128",
+          "title": "Flash chip W25Q128",
+          "detail": "On SPI0: header pins 17, 19, 21, 23, 24 and 25, 3.3 V parts only"
+        },
+        {
+          "value": "partition",
+          "title": "Partition on the drive",
+          "status": "planned",
+          "detail": "For boards without the chip; its driver is not ready",
+          "partition": {
+            "bytes": 16777216,
+            "type": "DDD47AC9-C75D-45FE-A2A2-D4783A985CAE",
+            "after": "FIRMWARE",
+            "alignment": 1048576,
+            "minimumAlignment": 4096,
+            "fill": "ff",
+            "note": "Every byte ff before the first use, never 0. Layout: PitayaNOR, Documents/Partition.md."
+          }
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "title": "Serial Console",
+      "detail": "For looking at what the system says",
+      "type": "choice",
+      "default": "off",
+      "values": [
+        {
+          "value": "off",
+          "title": "Off"
+        },
+        {
+          "value": "debug",
+          "title": "Debug connector",
+          "detail": "3 pins, between the HDMI ports"
+        },
+        {
+          "value": "header",
+          "title": "Header pins 8 and 10"
+        }
+      ]
+    },
+    {
+      "id": "swd",
+      "title": "SWD",
+      "detail": "A debug probe at the debug connector",
+      "type": "toggle",
+      "default": "off",
+      "conflicts": [
+        {
+          "option": "console",
+          "value": "debug",
+          "reason": "Both use the connector between the HDMI ports."
+        }
+      ]
+    },
+    {
+      "id": "verbose",
+      "title": "Verbose Start",
+      "detail": "Text instead of the logo (-v)",
+      "type": "toggle",
+      "default": "off"
+    },
+    {
+      "id": "pcieGeneration",
+      "title": "PCI Express",
+      "detail": "Speed of the drive's connection",
+      "type": "choice",
+      "default": "2",
+      "values": [
+        {
+          "value": "2",
+          "title": "Generation 2"
+        },
+        {
+          "value": "3",
+          "title": "Generation 3",
+          "detail": "Faster, but it stopped Wi-Fi from joining on one of our boards"
+        }
+      ]
+    },
+    {
+      "id": "ecid",
+      "title": "Chip ID",
+      "detail": "Empty: made from the board's serial number",
+      "type": "hex",
+      "maxDigits": 16,
+      "default": "",
+      "writes": "machine.txt: unique-chip-id"
+    }
+  ],
+  "missing": [
+    {
+      "id": "bootLoader",
+      "what": "Nothing published starts the kernel yet.",
+      "blocks": true
+    },
+    {
+      "id": "kernelCollection",
+      "what": "Made of the published parts only, the HEVC decoder with them, it started macOS 26.5 on a Pi 5 with 8 GB and an NVMe drive with the desktop, the graphics driver, Ethernet, the watchdog and films on the chip. The loader and the device tree there were not the published ones, Wi-Fi was not joined, and no other board has run it.",
+      "blocks": false
+    },
+    {
+      "id": "display",
+      "what": "BroadcomBCM2712Display and HDMI sound: tested, not published.",
+      "blocks": false
+    },
+    {
+      "id": "passwordStore",
+      "what": "The driver behind Apple's key store: tested, not published. Without it, and with the watchdog's driver, a user was logged in automatically in a simulator; Dock and Finder were not seen to stay up yet, and typing a password was not tried.",
+      "blocks": false
+    },
+    {
+      "id": "other",
+      "what": "SD card: not published.",
+      "blocks": false
+    },
+    {
+      "id": "recovery",
+      "what": "Nothing loads macOS Recovery into memory without Linux.",
+      "blocks": true
+    },
+    {
+      "id": "flashChip",
+      "what": "Apple's installer writes iBoot to a flash chip, and a Pi 5 has none for it. Without a W25Q128 at the header a partition of the drive is to take its place; that partition and its driver are not ready.",
+      "blocks": true
+    },
+    {
+      "id": "stages",
+      "what": "An installation is several starts with different kernels and device trees; nothing chooses them by itself yet.",
+      "blocks": true
+    },
+    {
+      "id": "disk",
+      "what": "What Apple's installer does not make and the start needs: the system cryptex unpacked into Preboot/Cryptexes/OS, because our boot loader cannot attach it, and links on the System volume to what only the cryptex has, which breaks that volume's seal. The steps are not published, and their use on a real drive is not cleared.",
+      "blocks": true
+    }
+  ]
+}

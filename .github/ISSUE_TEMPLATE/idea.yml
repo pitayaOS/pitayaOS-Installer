@@ -1,0 +1,24 @@
+name: Idea
+description: Something that would be good to have.
+body:
+  - type: markdown
+    attributes:
+      value: "Everybody can read this. Please leave out names, addresses, serial numbers and passwords."
+  - type: textarea
+    id: what
+    attributes:
+      label: "What would you like?"
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: "App"
+      description: "For example: pitayaOS Installer 0.1"
+    validations:
+      required: true
+  - type: input
+    id: lists
+    attributes:
+      label: "Lists"
+      description: "The small line on the first page of the app"

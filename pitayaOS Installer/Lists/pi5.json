@@ -1,0 +1,226 @@
+{
+  "manufacturer": "raspberrypi",
+  "id": "pi5",
+  "on": [
+    "common.json",
+    "chips/bcm2712.json"
+  ],
+  "tested": "Installed from the beginning on December 30, 2026, on a board with the BCM2712 of stepping D0, 8 GB of memory, an NVMe drive at PCI Express generation 2, a monitor at the first HDMI port, a network cable, and a W25Q128 flash chip for the startup settings. With these settings in a partition of the drive, this version has not been installed yet. On stepping C1 its kernel and boot loader have started macOS 26.5; nobody has installed this version there. Stepping C0, 4 GB or 16 GB of memory, and macOS on an SD card are not tested.",
+  "components": [
+    {
+      "id": "deviceTree",
+      "title": "Device Trees",
+      "detail": "Tell macOS what is on the board",
+      "needed": "always",
+      "builds": [
+        "adtc",
+        "rpi5-macos-recovery.adt",
+        "rpi5-macos-update.adt",
+        "rpi5-macos.adt"
+      ],
+      "lowersProtection": "The kernel and the drivers are not signed by Apple, so most of macOS’s System Integrity Protection is off, although csrutil calls it enabled. Only the protected system folders are closed, once the setup is done."
+    },
+    {
+      "id": "wireless",
+      "title": "Wi-Fi and Bluetooth",
+      "detail": "The board's own radio chip",
+      "needed": "option",
+      "option": "wireless=on",
+      "builds": [
+        "InfineonCYW43455",
+        "InfineonCYW43455Bluetooth",
+        "BroadcomBCM2712GPIO",
+        "BroadcomBCM2712UART"
+      ],
+      "firmware": {
+        "from": "user",
+        "path": "/lib/firmware/brcm in Raspberry Pi OS",
+        "files": [
+          "brcmfmac43455-sdio.bin",
+          "brcmfmac43455-sdio.clm_blob",
+          "brcmfmac43455-sdio.txt",
+          "BCM4345C0.hcd"
+        ],
+        "note": "Not ours to pass on. The last one is Bluetooth's.",
+        "packages": [
+          {
+            "url": "https://archive.raspberrypi.com/debian/pool/main/f/firmware-nonfree/firmware-brcm80211_20260519-1~bpo13+1+rpt4_all.deb",
+            "bytes": 5990116,
+            "sha256": "45fd359a0783d476eaeb863ffeed6ba4cc701d77a8aea9afeaab7517cc6f42f0",
+            "files": {
+              "brcmfmac43455-sdio.bin": {
+                "path": "usr/lib/firmware/cypress/cyfmac43455-sdio-standard.bin",
+                "sha256": "d608f866582519c0a28d86db43040f4f1b98dd1d153e72e9752586546b4a36c3"
+              },
+              "brcmfmac43455-sdio.clm_blob": {
+                "path": "usr/lib/firmware/cypress/cyfmac43455-sdio.clm_blob",
+                "sha256": "9823842cae9fb9a5dd1e5fb31f595516ec7deee341354bef30bb3026eee29cc1"
+              },
+              "brcmfmac43455-sdio.txt": {
+                "path": "usr/lib/firmware/brcm/brcmfmac43455-sdio.txt",
+                "sha256": "ca709be81a78bdb6932936374f39943acbd7af07fae6151011127599a3ce9e3d"
+              }
+            }
+          },
+          {
+            "url": "https://archive.raspberrypi.com/debian/pool/main/b/bluez-firmware/bluez-firmware_1.2-13+rpt3_all.deb",
+            "bytes": 294888,
+            "sha256": "205e6a7a384128df1495c417c5db3ca92cd09f3a34b38acc6503267a65c3d23c",
+            "files": {
+              "BCM4345C0.hcd": {
+                "path": "usr/lib/firmware/brcm/BCM4345C0.hcd",
+                "sha256": "51c45e77ddad91a19e96dc8fb75295b2087c279940df2634b23baf71b6dea42c"
+              }
+            }
+          }
+        ],
+        "license": "https://gitlab.com/kernel-firmware/linux-firmware/-/raw/main/LICENSES/LICENCE.cypress"
+      }
+    },
+    {
+      "id": "card",
+      "title": "SD Card Slot",
+      "detail": "Reads, changes and erases cards",
+      "needed": "option",
+      "option": "card=on",
+      "only": "everyday",
+      "builds": [
+        "BroadcomBCM2712SDHCI"
+      ]
+    },
+    {
+      "id": "header",
+      "title": "40-Pin Header",
+      "detail": "GPIO and I2C for apps",
+      "needed": "option",
+      "option": "header=on",
+      "builds": [
+        "RP1Header"
+      ]
+    },
+    {
+      "id": "utilities",
+      "title": "Pi Settings and Commands",
+      "detail": "The board’s state, and raspi-config, vcgencmd and others",
+      "needed": "always",
+      "builds": [
+        "Pi Settings",
+        "Commands",
+        "CommandSums"
+      ]
+    }
+  ],
+  "options": [
+    {
+      "id": "wireless",
+      "title": "Wi-Fi and Bluetooth",
+      "detail": "Needs four files from Raspberry Pi. The app can download them",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "card",
+      "title": "SD Card Slot",
+      "detail": "macOS can change or erase any card, even one that starts the Pi",
+      "type": "toggle",
+      "default": "off",
+      "note": "On a board with stepping C0 or C1 cards can only be read. Cards of 2 GB and less do not work. A card that does not show does so after a restart."
+    },
+    {
+      "id": "header",
+      "title": "40-Pin Header",
+      "detail": "Lets apps use GPIO and I2C",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "nvram",
+      "title": "Startup Settings Storage",
+      "detail": "Where the Raspberry Pi keeps what a Mac keeps in a chip",
+      "type": "choice",
+      "default": "partition",
+      "values": [
+        {
+          "value": "partition",
+          "title": "Partition on the Drive",
+          "detail": "No other parts are needed. macOS then can’t erase its own drive",
+          "partition": {
+            "bytes": 16777216,
+            "type": "DDD47AC9-C75D-45FE-A2A2-D4783A985CAE",
+            "after": "FIRMWARE",
+            "alignment": 1048576,
+            "minimumAlignment": 4096,
+            "fill": "ff",
+            "note": "Every byte ff before the first use, never 0. Then a mark that names nobody yet: layout and order in PitayaNOR, Documents/Partition.md."
+          }
+        },
+        {
+          "value": "w25q128",
+          "title": "W25Q128 Flash Chip",
+          "detail": "On SPI0: header pins 17, 19, 21, 23, 24 and 25, 3.3 V parts only"
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "title": "Serial Console",
+      "detail": "Messages on header pins 8 and 10. Can’t be turned off later",
+      "type": "toggle",
+      "default": "off"
+    },
+    {
+      "id": "verbose",
+      "title": "Verbose Start",
+      "detail": "Text instead of the logo. Can’t be turned off later",
+      "type": "toggle",
+      "default": "off"
+    }
+  ],
+  "missing": [
+    {
+      "id": "update",
+      "what": "Don’t install macOS updates yet: the drivers fit only the version that they were built for. In System Settings > General > Software Update, leave “Install macOS updates” off.",
+      "blocks": false
+    },
+    {
+      "id": "chipC1",
+      "what": "On boards with the C1 chip: fast movement can tear, the screen keeps the resolution that it had at the start, there is no sound over HDMI, and SD cards can only be read. Boards with the D0 chip have none of these limits. Which chip a board has, its device tree in Raspberry Pi OS says; how, is on the page BroadcomBCM2712GPIO at github.com/pitayaOS/BroadcomBCM2712.",
+      "blocks": false
+    },
+    {
+      "id": "memory",
+      "what": "The board needs at least 4 GB of memory: with less it does not start. Of more than 8 GB macOS uses 8.",
+      "blocks": false
+    },
+    {
+      "id": "recoveryPassword",
+      "what": "Recovery doesn’t ask for a password. Anyone who can start it at the Raspberry Pi can use its Terminal as root, and read and change what is on the drive. You can turn on FileVault, but a Raspberry Pi has no Secure Enclave, so don’t count on it against somebody who has the Raspberry Pi in hand.",
+      "blocks": false
+    },
+    {
+      "id": "passwordPage",
+      "what": "FileVault works, but the page that asks for the password after a restart is drawn without the graphics chip. On a 4K monitor it may be too slow to type in. With SSH turned on, the Raspberry Pi can also be unlocked from another computer.",
+      "blocks": false
+    },
+    {
+      "id": "virtualMachines",
+      "what": "Virtual machines do not work, so no Docker, Podman or other containers directly on the Raspberry Pi. Podman can use another computer with Linux.",
+      "blocks": false
+    },
+    {
+      "id": "safari",
+      "what": "Safari draws web pages without the graphics chip on a new installation, so they scroll slowly. 3D in web pages (WebGL, WebGPU) is missing.",
+      "blocks": false
+    },
+    {
+      "id": "airPlay",
+      "what": "Sound over AirPlay stops with some speakers.",
+      "blocks": false
+    },
+    {
+      "id": "textConsole",
+      "what": "Text console: Pi Settings, under Startup, can start macOS in text instead of the desktop, from the next restart until you change it. The keyboard always has the US layout there, and an account without a password can’t log in. To get back, log in there, type sudo raspi-config, choose System Options, Boot, Desktop, then Finish, and restart. In a text start root can do more than macOS normally allows, as if System Integrity Protection were off, and not every effect has been checked. It isn’t possible with FileVault.",
+      "blocks": false
+    }
+  ]
+}

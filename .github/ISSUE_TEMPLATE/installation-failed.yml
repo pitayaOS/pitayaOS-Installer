@@ -1,0 +1,44 @@
+name: Installation failed
+description: Creating the installer, or installing macOS with it, did not work.
+body:
+  - type: markdown
+    attributes:
+      value: "Everybody can read this. Please leave out names, addresses, serial numbers and passwords."
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened?"
+      description: "What you did, what you expected, and what is on the screen. A photo of the screen helps. A log can be dragged in here."
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: "App"
+      description: "For example: pitayaOS Installer 0.1"
+    validations:
+      required: true
+  - type: input
+    id: lists
+    attributes:
+      label: "Lists"
+      description: "The small line on the first page of the app"
+  - type: input
+    id: mac
+    attributes:
+      label: "Mac"
+      description: "Its model and version of macOS"
+  - type: input
+    id: board
+    attributes:
+      label: "Board and options"
+      description: "The board, its chip (C1 or D0) if you know it, its memory"
+  - type: input
+    id: step
+    attributes:
+      label: "Step"
+      description: "Where it stopped, in the app or on the Raspberry Pi"
+  - type: textarea
+    id: error
+    attributes:
+      label: "Error"

@@ -1,0 +1,143 @@
+{
+  "chip": "BCM2712",
+  "components": [
+    {
+      "id": "kernel",
+      "title": "Kernel",
+      "detail": "XNU for the Raspberry Pi 5",
+      "needed": "always",
+      "builds": [
+        "kernel"
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Storage",
+      "detail": "PCI Express and NVMe drives",
+      "needed": "always",
+      "builds": [
+        "BroadcomBCM2712PCIe",
+        "BroadcomBCM2712NVMe",
+        "NVMeStubs"
+      ]
+    },
+    {
+      "id": "watchdog",
+      "title": "Watchdog",
+      "detail": "Keeps macOS up, and restarts a board that hangs",
+      "needed": "always",
+      "builds": [
+        "BroadcomBCM2712Watchdog"
+      ]
+    },
+    {
+      "id": "display",
+      "title": "Display",
+      "detail": "The picture on the screen",
+      "needed": "always",
+      "builds": [
+        "BroadcomBCM2712Display",
+        "BroadcomBCM2712Mailbox",
+        "BroadcomBCM2712Clocks",
+        "BroadcomBCM2712GPIO"
+      ]
+    },
+    {
+      "id": "sound",
+      "title": "Sound",
+      "detail": "Through HDMI",
+      "needed": "always",
+      "only": "everyday",
+      "builds": [
+        "BroadcomBCM2712Sound"
+      ]
+    },
+    {
+      "id": "io",
+      "title": "USB, Ethernet and Fan",
+      "detail": "The board's RP1 chip",
+      "needed": "always",
+      "builds": [
+        "RP1",
+        "RP1XHCI",
+        "RP1Ethernet",
+        "RP1Fan",
+        "RP1SPI"
+      ]
+    },
+    {
+      "id": "bootLoader",
+      "title": "planckBoot",
+      "detail": "Starts Recovery, the installation and macOS",
+      "needed": "always",
+      "builds": [
+        "planckBoot"
+      ]
+    },
+    {
+      "id": "graphics",
+      "title": "Graphics",
+      "detail": "Metal on the board's GPU",
+      "needed": "always",
+      "builds": [
+        "BroadcomV3D71",
+        "BroadcomV3D71MTLDriver"
+      ]
+    },
+    {
+      "id": "video",
+      "title": "H.265 Video",
+      "detail": "The chip's decoder for H.265",
+      "needed": "option",
+      "option": "video=on",
+      "builds": [
+        "BroadcomBCM2712HEVC",
+        "BroadcomBCM2712IOMMU",
+        "HEVCHelper",
+        "HEVCHelperJob"
+      ],
+      "only": "everyday"
+    }
+  ],
+  "options": [
+    {
+      "id": "usb",
+      "title": "All USB Ports",
+      "detail": "Uses both USB controllers for macOS",
+      "type": "toggle",
+      "default": "on"
+    },
+    {
+      "id": "video",
+      "title": "H.265 Video",
+      "detail": "Plays H.265 (HEVC) with the chip’s decoder. Patents may apply",
+      "type": "toggle",
+      "default": "on"
+    }
+  ],
+  "boardFirmware": {
+    "from": "https://raw.githubusercontent.com/raspberrypi/firmware/79fd4c011356223ae4f50f3c714690d29a429ce3/boot/",
+    "files": [
+      {
+        "path": "bcm2712-rpi-5-b.dtb",
+        "sha256": "19fdaa6f092b05b9678ef5e0368e2e6c8cc93f9592a4840f397c20acdb4836f2"
+      },
+      {
+        "path": "overlays/overlay_map.dtb",
+        "sha256": "2d4617de880e377a6a63ee1a642ec69b22700ed1b74d0e89bc5e7653b333121a"
+      },
+      {
+        "path": "overlays/bcm2712d0.dtbo",
+        "sha256": "b73210c9256ff4b4963365f9acc49c0f7449f17eeddf21355e23dd011da899ec"
+      },
+      {
+        "path": "overlays/vc4-kms-v3d-pi5.dtbo",
+        "sha256": "10aed8569c51aeeffa7a09c51a45de8dd56c12d6b72f2b93e7f8d19594818e2d"
+      },
+      {
+        "path": "overlays/nospi10.dtbo",
+        "sha256": "ae1301db6abbebf0c484c53c15901355a927548bcac4621f043f0ae307026a83"
+      }
+    ]
+  }
+}
