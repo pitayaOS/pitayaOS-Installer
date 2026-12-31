@@ -58,7 +58,7 @@ import Testing
     @Test func aSignedReleaseIsTaken() async throws {
         let gitHub = try Self.gitHub(), lists = try await gitHub.lists.newest()
         #expect(lists.origin == .web(Self.first) && lists.macOS.map(\.build) == ["26C91", "25G450"] && lists.boards.count == 5)
-        #expect(lists.about.contains("(draft)") && lists.about.contains("a1a1a1a1") && lists.about.contains("2027-01-05") && lists.localFolders.isEmpty)
+        #expect(lists.about.contains("(draft)") == lists.isDraft && lists.about.contains("a1a1a1a1") && lists.about.contains("2027-01-05") && lists.localFolders.isEmpty)
         // All files of the one commit, and nothing else
         #expect(gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) } }.count == 8 && gitHub.asked.withLock { $0.filter { $0.hasPrefix(Self.raw) }.allSatisfy { $0.contains("/\(Self.commit)/") } })
     }

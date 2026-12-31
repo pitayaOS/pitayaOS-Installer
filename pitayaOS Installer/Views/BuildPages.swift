@@ -252,6 +252,45 @@ struct BuildingPage: View {
     }
 }
 
+/// What to do with the drive, and what to expect of the board, beside each other.
+struct NextSteps: View {
+    let steps: [String]
+
+    /// What the hardware can't do better, so that nobody takes it for a fault. Only what was measured, or what the board doesn't have. What our drivers lack stands under Known Limitations.
+    /// While a drive is locked, macOS draws without the graphics chip: at 4K the page was as good as frozen.
+    /// The sources have no ready-made graphics programs: each is compiled when it is first used
+    static let expectations = [
+        "The graphics chip is much weaker than a Mac’s. On a 4K monitor, large windows and glass effects aren’t smooth.",
+        "The video chip can play only H.265. The processor has to play all other videos, and in 4K they may stutter.",
+        "There is no Neural Engine, which Macs use for AI features.",
+        "You can use FileVault. Its password page is drawn without the graphics chip and can react slowly.",
+        "The desktop can be slow for the first few minutes.",
+    ]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 28) {
+            column("What to Do Now", steps) { "\($0 + 1)." }
+            column("What to Expect", Self.expectations) { _ in "•" }
+        }
+        .padding(.top, 3)
+    }
+
+    private func column(_ title: String, _ lines: [String], mark: @escaping (Int) -> String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(mark(index)).monospacedDigit().foregroundStyle(.secondary)
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .font(.system(size: 12))
+        .frame(width: 356, alignment: .leading)
+    }
+}
+
 struct FinishedPage: View {
     let model: InstallerModel
 
@@ -272,18 +311,7 @@ struct FinishedPage: View {
                             Text(text.steps.joined(separator: " ")).font(.system(size: 12, weight: .medium)).multilineTextAlignment(.center).padding(.top, 6)
                         } else if model.makesInstaller {
                             // Needed an hour later, at another screen: the same steps are in the README
-                            VStack(alignment: .leading, spacing: 5) {
-                                ForEach(Array(text.steps.enumerated()), id: \.offset) { index, step in
-                                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                        Text("\(index + 1).").monospacedDigit().foregroundStyle(.secondary)
-                                        Text(step).fixedSize(horizontal: false, vertical: true)
-                                    }
-                                    .accessibilityElement(children: .combine)
-                                }
-                            }
-                            .font(.system(size: 12))
-                            .frame(width: Metrics.boxWidth, alignment: .leading)
-                            .padding(.top, 10)
+                            NextSteps(steps: text.steps)
                         } else {
                             PartsPicture().padding(.top, 14)
                             Text(text.steps.joined(separator: " ")).font(.system(size: 12)).padding(.top, 8)
@@ -323,20 +351,16 @@ struct FinishedPage: View {
                 : ("exclamationmark", "The Build Failed", again, ["No drive was changed."])
         }
         // An update brings a kernel collection of Apple's and another build: nobody knows whether the board then starts.
-        // While a drive is locked, macOS draws without the graphics chip: at 4K the page was as good as frozen.
-        // The sources have no ready-made graphics programs: each is compiled when it is first used
         // Apple's servers approve each installation, and the start page has only been seen at the first HDMI port
         let cables = "Connect a network cable, and a monitor to the HDMI port next to the USB-C port."
         var steps = [
-            "Connect the power supply of your \(plan.board.name). It starts by itself.",
+            "Connect its power supply. It starts by itself.",
             "In Recovery, open Reinstall macOS and choose “Macintosh HD”. This takes about an hour.",
             "In Apple’s setup, choose Only Download Automatically. Don’t install macOS updates yet.",
-            "You can use FileVault, but on a 4K monitor its password page may be too slow to type in.",
-            "The desktop can be slow for the first few minutes.",
         ]
         if let other = plan.startsFirst {
             // Raspberry Pi's own order asks the card first, and nobody should have to take anything out
-            steps.append("If your \(plan.board.name) starts from its \(other == .card ? "SD card" : "USB drive") instead, put the SSD first in the boot order: in Raspberry Pi OS, run sudo raspi-config and choose Advanced Options.")
+            steps.append("If it starts from its \(other == .card ? "SD card" : "USB drive") instead, put the SSD first in the boot order with raspi-config in Raspberry Pi OS.")
         }
         return switch (outcome, plan.destination) {
         case (.failed, .drive):

@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 @testable import pitayaOS_Installer
 
@@ -684,6 +685,23 @@ struct InstallerModelTests {
         #expect(try steps([drive(3, .usb, volumes: ["bootfs"], linux: true)]).contains("from its USB drive instead"))
         // A card with photos starts nothing, and neither does a drive on this Mac
         #expect(try !steps([drive(3, .card, volumes: ["PHOTOS"]), drive(4, nil, volumes: ["bootfs"], linux: true)]).contains("instead"))
+    }
+
+    /// The last page can't be scrolled, and its steps depend on where the drive is.
+    @Test func theLastPageHasRoomForAllSteps() throws {
+        for others in [[], [drive(3, .card, volumes: ["bootfs"], linux: true)], [drive(3, .usb, volumes: ["bootfs"], linux: true)]] {
+            for (id, kind) in [(2, Drive.BoardKind.ssd), (5, nil)] as [(Drive.ID, Drive.BoardKind?)] {
+                let model = atDrives([drive(id, kind)] + others)
+                model.destination = .drive(id)
+                let steps = FinishedPage.text(try #require(model.makePlan()), .done, makesInstaller: true, hasTouchedDrive: true).steps
+                let size = NSHostingView(rootView: NextSteps(steps: steps)).fittingSize
+                #expect(size.height <= Metrics.content.height && size.width <= Metrics.content.width, "\(size) for \(steps.count) steps")
+            }
+        }
+        let model = atDrives([])
+        model.destination = .images
+        let size = NSHostingView(rootView: NextSteps(steps: FinishedPage.text(try #require(model.makePlan()), .done, makesInstaller: true, hasTouchedDrive: false).steps)).fittingSize
+        #expect(size.height <= Metrics.content.height, "\(size) for an image")
     }
 
     /// The last page has to say it: the user may wonder an hour later why the installer doesn't start.

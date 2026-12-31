@@ -13,13 +13,13 @@ git clone https://github.com/pitayaOS/pitayaOS-Installer.git && cd pitayaOS-Inst
   <img src="Documents/app-light.png" width="560" alt="The app asks where the installer should be written: to the drive in a Raspberry Pi over USB-C, to a drive on this Mac, or into a disk image">
 </picture>
 
-**There is no release yet.** The app builds a draft of release 0.1, with macOS 27.3.1 or 26.7.5. Both have been installed on a Raspberry Pi 5 with 8 GB of memory, from earlier builds of the app: 26.7.5 on December 30, 2026, with macOS's settings on a W25Q128 flash chip, and 27.3.1 on December 31, with the settings in a partition of the drive, which is the default. Some parts of 27.3.1 were exchanged after that. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
+**Release 0.1 is experimental.** The app builds it with macOS 27.3.1 or 26.7.5. Both have been installed on a Raspberry Pi 5 with 8 GB of memory: 27.3.1 on December 31, 2026, with macOS's settings in a partition of the drive, which is the default, and also with them on a W25Q128 flash chip. Both times it had an earlier kernel and graphics driver; the present ones were put in afterwards, on the board with the chip. 26.7.5 was installed on December 30 with the settings on the chip, and not in a partition yet. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
 
 On the Raspberry Pi, which starts macOS Recovery from it:
 
 1. Unplug the cable to your Mac, or connect the drive to the Raspberry Pi. Connect a network cable, and a monitor to the HDMI port next to the USB-C port. Then connect the power supply: it starts by itself. If the screen stays black, or the logo stands still for some minutes without a bar, turn it off, check that the monitor is on and connected, and try again.
 2. Open Apple's own "Reinstall macOS" and choose "Macintosh HD". It takes about an hour, with long pauses: leave it on, and if the screen goes black, move the mouse.
-3. In Apple's setup you can turn on FileVault. On a 4K monitor, the page that asks for its password after a restart may be too slow to type in, as it is drawn without the graphics chip. With SSH turned on in the app, you can also unlock the Raspberry Pi from another computer.
+3. In Apple's setup you can turn on FileVault. The page that asks for its password after a restart is drawn without the graphics chip, so it can react slowly, above all on a 4K monitor. With SSH turned on in the app, you can also unlock the Raspberry Pi from another computer.
 4. Don't install macOS updates yet: the drivers fit only the version that they were built for. Choose "Only Download Automatically" in Apple's setup, and leave "Install macOS updates" off in System Settings > General > Software Update.
 5. The desktop can be slow for the first few minutes.
 
@@ -39,7 +39,7 @@ The app looks for Apple's files and the tools on your Mac, says what is missing 
 
 The lists in [distribution-pitayaOS](https://github.com/pitayaOS/distribution-pitayaOS) say which versions belong together, and what works so far. The app fetches the newest release if our key has signed it, and has a copy for when there is none. With "Versions…" you take another one, or a folder on your Mac.
 
-The app contains nothing of Apple's. What it makes does, so keep your drives and images to yourself. macOS comes from Apple and has Apple's license, which you accept, or not, during the installation.
+The app contains nothing of Apple's. What it makes does, so keep your drives and images to yourself. macOS comes from Apple and has Apple's license, which you accept, or not, during the installation. Apple's license allows macOS only on Apple-branded computers.
 
 ## Security
 
