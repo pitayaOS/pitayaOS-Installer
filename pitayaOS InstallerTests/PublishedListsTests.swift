@@ -19,14 +19,25 @@ import Testing
                 self.asked.withLock { $0.append(address.absoluteString) }
                 guard let page = self.pages[address.absoluteString] else { throw PublishedLists.notThere }
                 return page
-            }, keys: [TestSigner.ours.line])
+            }, own: PublishedListsTests.mine, keys: [TestSigner.ours.line])
         }
     }
 
     private static let api = "https://api.github.com/repos/pitayaOS/distribution-pitayaOS", raw = "https://raw.githubusercontent.com/pitayaOS/distribution-pitayaOS"
     private static let places = ["release.json": "release.json", "25G450.json": "macOS/25G450.json", "26C91.json": "macOS/26C91.json", "pi5.json": "boards/raspberrypi/pi5.json", "common.json": "common.json", "bcm2712.json": "chips/bcm2712.json"]
 
-    private static func own(_ name: String) throws -> String { try String(contentsOf: Distribution.bundled.appending(path: name), encoding: .utf8) }
+    /// The app's own lists as if they were release 0.1 and nobody had signed them, whichever release they are.
+    nonisolated private static let mine: URL = {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "Mine-\(UUID().uuidString)")
+        let files = ["release.json", "25G450.json", "26C91.json", "pi5.json", "common.json", "bcm2712.json"].reduce(into: [String: Data]()) { files, name in
+            let text = (try? String(contentsOf: Distribution.bundled.appending(path: name), encoding: .utf8)) ?? ""
+            files[name] = Data((name == "release.json" ? text.replacing(/"release": "[0-9.]+"/, with: #""release": "0.1""#) : text).utf8)
+        }
+        try? KeptLists.write(files, to: folder)
+        return folder
+    }()
+
+    private static func own(_ name: String) throws -> String { try String(contentsOf: mine.appending(path: name), encoding: .utf8) }
 
     /// `tags`: by their names. `change`: what the files say, by their names. `later`: changes to what is there after it was signed, by address behind the commit.
     private static func gitHub(tags: [String: String] = ["0.1": commit], number: Int = 1, release: String = "0.1", signer: TestSigner = .ours, change: (inout [String: String]) -> Void = { _ in }, later: (inout [String: Data]) -> Void = { _ in }) throws -> GitHub {

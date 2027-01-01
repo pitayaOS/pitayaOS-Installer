@@ -160,7 +160,7 @@
     {
       "name": "BroadcomV3D71",
       "url": "https://github.com/pitayaOS/BroadcomV3D71.git",
-      "commit": "1deb695d1ea260afa641885a88481e1e44923da8",
+      "commit": "4df2de8946e471f4e2cfe0144ac52f4ded5c7fda",
       "builds": [
         "BroadcomV3D71",
         "BroadcomV3D71MTLDriver",

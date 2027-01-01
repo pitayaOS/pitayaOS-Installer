@@ -13,7 +13,7 @@ git clone https://github.com/pitayaOS/pitayaOS-Installer.git && cd pitayaOS-Inst
   <img src="Documents/app-light.png" width="560" alt="The app asks where the installer should be written: to the drive in a Raspberry Pi over USB-C, to a drive on this Mac, or into a disk image">
 </picture>
 
-**Release 0.1 is experimental.** The app builds it with macOS 27.3.1 or 26.7.5. Both have been installed on a Raspberry Pi 5 with 8 GB of memory: 27.3.1 on December 31, 2026, with macOS's settings in a partition of the drive, which is the default, and also with them on a W25Q128 flash chip. Both times it had an earlier kernel and graphics driver; the present ones were put in afterwards, on the board with the chip. 26.7.5 was installed on December 30 with the settings on the chip, and not in a partition yet. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
+**Release 0.1.1 is experimental.** The app builds it with macOS 27.3.1 or 26.7.5. Both have been installed on a Raspberry Pi 5 with 8 GB of memory: 27.3.1 on December 31, 2026, with macOS's settings in a partition of the drive, which is the default, and also with them on a W25Q128 flash chip. Both times it had an earlier kernel and graphics driver; the present ones were put in afterwards, on the board with the chip. 26.7.5 was installed on December 30 with the settings on the chip, and not in a partition yet. What doesn't work stands in the app under "Known Limitations": macOS updates and virtual machines, among others.
 
 On the Raspberry Pi, which starts macOS Recovery from it:
 
